@@ -42,6 +42,7 @@ async function abreSala(alCambiarConexion) {
     c.on('connect', () => { c.subscribe(tema, () => envia({ hola: 1 })); alCambiarConexion(true); });
     c.on('message', recibe); c.on('close', () => alCambiarConexion(hay())); c.on('error', () => {});
   }
+  alCambiarConexion(false); // si nada responde en unos segundos, se avisa
   setInterval(() => { envia({}); let q = false; for (const [k, o] of otros) if (o.s && Date.now() - o.v > 75000) { otros.delete(k); q = true; } if (q) avisa(); }, 12000);
   addEventListener('pagehide', () => envia({ fin: 1 }));
   addEventListener('pageshow', e => { if (e.persisted) envia({ hola: 1 }); });
