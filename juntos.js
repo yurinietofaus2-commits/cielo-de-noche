@@ -43,8 +43,9 @@ function Juntos(C) {
   // un único reproductor: los móviles solo dejan sonar al que ya se activó con un toque
   const son = new Audio(); son.preload = 'auto';
   const SILENCIO = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQQAAACAgICA';
-  const calienta = o => { const a = o && C.historia(o).audio; if (a) fetch(a).catch(() => {}); }; // lo deja descargado antes de coincidir
-  function cuenta(o, pedido) { const h = C.historia(o); return di(h.texto, pedido, h.audio); }
+  const hist = o => junto === C.id(o) && escondida(junto) || C.historia(o);
+  const calienta = o => { for (const h of o ? [C.historia(o), escondida(C.id(o))] : []) if (h?.audio) fetch(h.audio).catch(() => {}); }; // lo deja descargado antes de coincidir
+  function cuenta(o, pedido) { const h = hist(o); return di(h.texto, pedido, h.audio); }
   const botonVoz = () => hablando ? '<button data-calla>Parar voz</button>' : '<button data-oye>Escuchar</button>';
   function habla(x) { if (hablando === x) return; hablando = x; banda(); C.panelVoz(); }
   function calla() { turno++; try { tts?.stop(); } catch {} try { speechSynthesis.cancel(); } catch {} son.onended = son.onerror = null; son.pause(); habla(false); }
@@ -78,7 +79,7 @@ function Juntos(C) {
     else h = `<h2>${gente.length ? 'Marca una estrella' : 'Mirad el mismo cielo'}</h2>`;
     if (foco && gente.length) {
       h += `<div class="caja quien"><p>${punto('#ff8468')}<b>Tú</b>, desde ${esc(e.lugar[0])}: ${donde(foco, e.lugar, e.t).replace('desde allí', 'desde ahí')}.</p>${gente.map(p => p.lugar ? `<p>${punto(p.col)}<b>${esc(p.nom)}</b>, desde ${esc(p.lugar[0])}: ${donde(foco, p.lugar, e.t)}.</p>` : '').join('')}</div>`;
-      if (junto) h += `<div class="fila">${botonVoz()}<button data-tab="ficha">Ver ficha</button></div><p>${esc(C.relato(foco))}</p>`;
+      if (junto) h += `<div class="fila">${botonVoz()}<button data-tab="ficha">Ver ficha</button></div>${hist(foco).texto.split('\n').map(p => `<p>${esc(p)}</p>`).join('')}`;
       else if (otra) h += `<button class="fuerte ancho" data-acompana="${esc(C.id(foco))}">Mirar juntos</button><p>Al coincidir, los dos oiréis su historia.</p>`;
       else h += `<p>Esperando a que ${esc(gente[0].nom)} vaya también. En su mapa ya aparece tu marca.</p>`;
     } else if (gente.length) h += `<p>Pulsa cualquier estrella del mapa. ${esc(gente[0].nom)} la verá marcada al instante.</p>`;
@@ -164,6 +165,6 @@ function Juntos(C) {
   })();
   try { speechSynthesis.getVoices(); } catch {}
 
-  return { vista, pregunta, botonVoz, gente: () => gente, hay: () => gente.length > 0, empieza: () => { if (nom) { entrado = true; publica(); } else pregunta(); }, banda,
+  return { vista, pregunta, botonVoz, gente: () => gente, hay: () => gente.length > 0, junto: () => junto, empieza: () => { if (nom) { entrado = true; publica(); } else pregunta(); }, banda,
     marca: () => { publica(); revisa(); if (gente.length) calienta(C.objeto(C.estado().sel)); }, lugar: publica };
 }

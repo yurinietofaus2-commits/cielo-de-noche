@@ -98,3 +98,7 @@ function historiaDe(id, con) {
   return k ? { texto: GRABADAS[k] || OTRAS[k], audio: GRABADAS[k] ? 'voz/' + k.replace(':', '-') + '.mp3' : null } : null;
 }
 const historiaPropia = id => GRABADAS[id] || OTRAS[id] || GRABADAS[MISMA[id]] || '';
+
+// Historias que solo aparecen cuando dos personas coinciden. El texto va codificado para no destriparlo.
+const ESCONDIDAS = { "star:24436": { audio: 'voz/r.mp3', x: 'Q3VlbnRhbiBxdWUgVGhvciBsYW56w7MgYWwgY2llbG8gZWwgZGVkbyBoZWxhZG8gZGUgdW4gYW1pZ28sIHkgcXVlIHNlIGNvbnZpcnRpw7MgZW4gZXN0YSBlc3RyZWxsYS4gRXNhIHNlIHF1ZWTDsyBhcnJpYmEgcGFyYSBzaWVtcHJlLgpTdSBtYXJ0aWxsbywgbm8uIFN1IG1hcnRpbGxvIHRlbsOtYSB1biBkb246IHBvciBtdXkgbGVqb3MgcXVlIGxvIGxhbnphcmEsIHNpZW1wcmUgdm9sdsOtYSBhIHN1IG1hbm8uCkNvbW8gZWwgZMOtYSBxdWUgb3MgZ2FuYXN0ZWlzIHVuIHZhbGUgcG9yIHVuby4gQXJyaWJhLCB1bm8gZXNjYWxhbmRvLiBBYmFqbywgZWwgb3RybyBjb24gbGEgY3VlcmRhIGVuIGxhcyBtYW5vcywgbWlyYW5kbyBoYWNpYSBhcnJpYmEsIHNpbiBxdWl0YXJsZSBvam8uCkVzdGEgbm9jaGUgbm8gaGF5IHBhcmVkLCBuaSBjdWVyZGEsIHkgdGVuw6lpcyBtZWRpYSBFdXJvcGEgZW4gbWVkaW8uIFBlcm8gZXN0w6FpcyBoYWNpZW5kbyBleGFjdGFtZW50ZSBsbyBtaXNtbzogbWlyYXIgaGFjaWEgYXJyaWJhLCBwZW5kaWVudGVzIGVsIHVubyBkZWwgb3Ryby4KR3VhcmRhZCBiaWVuIGVzZSB2YWxlLiBOdW5jYSBmdWUgcG9yIHVuIG1hcnRpbGxvLiBFcmEgcG9yIGxvIHF1ZSBoYWNlIGVsIG1hcnRpbGxvOiBpcnNlIG11eSBsZWpvcywgeSB2b2x2ZXIu' } };
+const escondida = id => { const e = ESCONDIDAS[id]; return e ? { audio: e.audio, texto: new TextDecoder().decode(Uint8Array.from(atob(e.x), c => c.charCodeAt(0))) } : null; };

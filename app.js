@@ -244,6 +244,9 @@ function pinta() {
   const aro = (o, r, c, n) => { const v = o && horDe(o); if (!v) return; const p = px(v); if (!dentro(p, 0)) return; const b = v[2] < 0; g.strokeStyle = c; g.lineWidth = 3; g.setLineDash(b ? [5, 5] : []); g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.stroke(); g.setLineDash([]); if (n) texto(n, p[0], p[1] - r - 12, { al: 'center', c, f: '700 17px "Alegreya Sans",sans-serif', fijo: true }); if (b && capas.suelo) texto('bajo tu horizonte', p[0], p[1] + r + 13, { al: 'center', c, f: '15px "Alegreya Sans",sans-serif', fijo: true }); };
   if (sel && !mudo && (horDe(sel)?.[2] < 0 || sel.k === 'con' && J?.hay())) aro(sel, 17, '#ff8468', nombre(sel));
   if (!mudo) (J?.gente() || []).forEach((p, i) => aro(p.o, 26 + i * 7, p.col, p.nom));
+  // un detalle que solo sale al coincidir
+  const C1 = J?.junto() && ESCONDIDAS[J.junto()] && CLAVE[J.junto()];
+  if (C1 && horDe(C1)[2] > 0) { colgado0 ||= performance.now(); cuelga(px(horDe(C1)), (performance.now() - colgado0) / 1000); if (!calma) sucio = true; } else colgado0 = 0;
   // flecha de la guía
   const G = tab === 'guia' && pasosGuia()[paso]; if (G && G.de && !mudo) flecha(G.de.map(deHip), horDe(G.o));
   // selección y rótulos
@@ -254,6 +257,20 @@ function pinta() {
   }
   for (const [n, x, y] of rotulos) texto(n, x, y, { al: 'center', f: '700 16px "Alegreya Sans",sans-serif', c: /Polo/.test(n) ? '#ffb39e' : '#fff4dc' });
   for (const [o, p, r] of nombres) if (o !== sel || o.k !== 'star') texto(o.k === 'met' ? 'Radiante: ' + o.nombre : nombre(o), p[0] + r + 4, p[1], { c: o.k === 'star' ? '#dfe9e4' : o.k === 'met' ? '#ffb39e' : '#9fe0d0', f: '15px "Alegreya Sans",sans-serif' });
+}
+let colgado0 = 0;
+function cuelga([x, y], s) { // martillo colgado de la estrella con una cinta exprés
+  g.save(); g.translate(x, y); g.rotate(calma ? 0 : .16 * Math.sin(s * 1.7) * Math.exp(-s / 14) + .035 * Math.sin(s * 1.1)); g.globalAlpha = calma ? 1 : Math.min(1, s / 1.2); g.lineCap = g.lineJoin = 'round';
+  const mosq = cy => { g.strokeStyle = '#dfe9e4'; g.lineWidth = 2.6; g.beginPath(); g.ellipse(0, cy, 5, 9, 0, 0, 7); g.stroke(); };
+  mosq(12); g.strokeStyle = '#ff8468'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, 23); g.lineTo(0, 42); g.stroke(); mosq(52);
+  // mango
+  g.fillStyle = '#8a6a48'; g.fillRect(-4, 66, 8, 26); g.fillStyle = '#6d5238'; g.fillRect(1, 66, 3, 26); g.strokeStyle = '#c9a676'; g.lineWidth = 1.4; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-4, 74 + i * 5); g.lineTo(4, 71 + i * 5); g.stroke(); }
+  g.strokeStyle = '#d9cfb4'; g.lineWidth = 2.6; g.beginPath(); g.arc(0, 62, 4.5, 0, 7); g.stroke();
+  // cabeza
+  const cab = new Path2D('M-20 90H20L26 97V112L20 119H-20L-26 112V97Z'); g.fillStyle = '#d9cfb4'; g.fill(cab); g.save(); g.clip(cab); g.fillStyle = '#a89c80'; g.fillRect(-30, 108, 60, 14); g.fillStyle = '#f5eeda'; g.fillRect(-30, 88, 60, 5); g.restore();
+  g.strokeStyle = '#6f6650'; g.lineWidth = 1.5; g.stroke(cab); g.beginPath(); g.moveTo(-15, 92); g.lineTo(-15, 117); g.moveTo(15, 92); g.lineTo(15, 117); g.stroke();
+  g.beginPath(); for (const a of [0, 2.094, 4.189]) { g.moveTo(5 * Math.sin(a), 105 - 5 * Math.cos(a)); g.lineTo(5 * Math.sin(a + 2.094), 105 - 5 * Math.cos(a + 2.094)); } g.stroke();
+  g.restore();
 }
 function flecha([v0, v1], w) {
   const a = px(v0), m = px(v1), b = px(w); if ([a, m, b].some(p => p[2] < -.3)) return;
