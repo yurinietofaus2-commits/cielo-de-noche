@@ -126,7 +126,7 @@ function Juntos(C) {
     if (!n) { $('dnom').textContent = 'Escribe tu nombre para entrar.'; $('dnombre').setAttribute('aria-invalid', 'true'); $('dnombre').focus(); return false; }
     try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {} // desbloquea la voz en iPhone
     son.src = SILENCIO; son.play().catch(() => {});
-    nom = n; graba('nombre', nom); $('dlugar').close(); if (l) C.mudar(l); entrado = true; publica(); if (sala) cambia(sala.peers()); C.panel(); C.tutorial(); return true;
+    nom = n; graba('nombre', nom); $('dlugar').close(); if (l) C.mudar(l); const nueva = !entrado; entrado = true; publica(); if (sala) cambia(sala.peers()); C.panel(); if (nueva) C.tutorial(); return true;
   }
   function escoge(l, texto) { elegida = l; op = []; $('dres').innerHTML = ''; $('dmsg').textContent = ''; $('dciudad').value = texto; $('dseguir').textContent = 'Entrar desde ' + l[0]; }
   function pregunta() { $('dnombre').value = nom; $('dciudad').value = ''; $('dnom').textContent = ''; $('dnombre').removeAttribute('aria-invalid'); elegida = null; busca(); const a = C.estado().lugar; if (!$('dlugar').open) $('dlugar').showModal(); bases(); }

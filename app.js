@@ -513,7 +513,7 @@ const pulsa = e => {
   else if (d.paso) irPaso(paso + +d.paso);
   else if (d.lugar) { d.lugar === 'auto' ? mudar(detecta(), true) : mudar(LUGARES.find(l => l[0] === d.lugar)); }
   else if (d.ir) abre(d.ir);
-  else if ('tutorial' in d) tutorial(true);
+  else if ('tutorial' in d) tutorial();
   else if ('centra' in d) enfoca(sel);
   else if ('proxima' in d) { b.textContent = 'Calculando…'; setTimeout(() => { const ms = proxima(sel); b.replaceWith(Object.assign(document.createElement('p'), { textContent: ms ? `Se verá bien desde ${cuando(ms)}.` : `No llega a verse bien desde ${lugar[0]} en el próximo año.` })); }, 30); }
   else if (d.juego) { juego = { on: true, que: d.juego, dificil: !!d.dif, bien: 0, total: 0, vistos: [] }; aviso(''); ir(cam.az, 45, 110); nueva(); }
@@ -560,11 +560,11 @@ function conecta() {
 }
 
 /* ---------- tutorial de entrada ---------- */
-function tutorial(forzar) {
-  if (!forzar && lee('tutorial2', false)) return; sube();
+function tutorial() { // sale cada vez que se entra
+  sube();
   const P = [
     [null, 'Este es tu cielo, ahora mismo', 'Arrastra para mirar alrededor. Junta o separa dos dedos para acercarte. La <b>N</b> roja marca el norte.'],
-    [null, 'Mirad juntos la misma estrella', 'Toca una estrella y la otra persona verá al momento cuál has marcado. Le saldrá esto:<span class="demo" aria-hidden="true"><i></i><span><b>Ana</b> ha marcado <b>Rigel</b></span><em>Mirar juntos</em></span><strong>Al tocar «Mirar juntos», los dos oís su historia a la vez.</strong> Sube el volumen.', true],
+    [null, 'Mirad juntos la misma estrella', 'Toca una estrella y la otra persona verá al momento cuál has marcado. Le saldrá esto:<span class="demo" aria-hidden="true"><i></i><span><b>Pepito</b> ha marcado <b>Rigel</b></span><em>Mirar juntos</em></span><strong>Al tocar «Mirar juntos», los dos oís su historia a la vez.</strong> Sube el volumen.', true],
     AP?.hay && ['#apunta', 'Apunta al cielo', `Con este botón, que es opcional, el mapa sigue a tu móvil y una flecha te lleva hasta la estrella.<ul>${typeof DeviceOrientationEvent.requestPermission === 'function' ? '<li>El iPhone pedirá permiso para usar los sensores: acéptalo.</li>' : ''}<li>Aléjate de coches, barandillas y fundas con imán.</li><li>Si no coincide con el cielo, toca <b>Calibrar</b>. En Laponia, hazlo siempre al empezar.</li></ul>`],
     [movil() ? '#tiempo' : '#tabs', 'Y aquí, lo demás', movil() ? 'Desliza hacia arriba desde esta barra para ver quién está, la ficha de cada estrella y qué se ve esta noche.' : 'Quién está conectado, la ficha de cada estrella y qué se ve esta noche.']].filter(Boolean);
   let i = 0; const d = $('dtuto'), foco = $('tfoco');
@@ -576,7 +576,7 @@ function tutorial(forzar) {
     if (b && b.top > innerHeight / 2) { c.style.maxHeight = b.top - 28 + 'px'; y = b.top - 20 - c.offsetHeight; } else { if (bajo && b) y = 8; c.style.maxHeight = innerHeight - y - 8 + 'px'; }
     c.style.top = Math.max(8, y) + 'px';
   };
-  $('tsig').onclick = () => { if (++i < P.length) pon(); else d.close(); }; $('tsalta').onclick = () => d.close(); d.onclose = () => graba('tutorial2', true);
+  $('tsig').onclick = () => { if (++i < P.length) pon(); else d.close(); }; $('tsalta').onclick = () => d.close();
   d.showModal(); pon(); $('tsig').focus();
 }
 
