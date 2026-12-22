@@ -76,7 +76,7 @@ function Juntos(C) {
     const hh = l => new Intl.DateTimeFormat('es-ES', { timeZone: l[3], hour: '2-digit', minute: '2-digit' }).format(e.t);
     h += `<div class="quien"><p>${punto('#ff8468')}<b>${esc(nom || 'Tú')}</b> en ${esc(e.lugar[0])}, ${hh(e.lugar)} <button data-lugar-abrir>Cambiar</button></p>${gente.map(p => `<p>${punto(p.col)}<b>${esc(p.nom)}</b>${p.lugar ? ` en ${esc(p.lugar[0])}, ${hh(p.lugar)}` : ''}</p>`).join('')}</div>`;
     if (gente.length) h += '<p class="sub">Los dos veis el cielo de este mismo instante.</p>';
-    else if (sala?.enlace) h += `<p class="caja">${estado === 'si' ? 'Estás conectado. Cuando la otra persona abra tu enlace, aparecerá aquí.' : estado === 'no' ? 'No hay conexión en directo ahora mismo. Se sigue intentando.' : 'Conectando…'}</p>`;
+    else if (sala?.enlace) h += `<p class="caja">${estado === 'si' ? 'Estás conectado. Cuando la otra persona abra tu enlace, aparecerá aquí.' : estado === 'no' ? 'No hay conexión en directo. Se sigue intentando, pero algunas redes de hoteles o empresas la bloquean: prueba con los datos del móvil.' : 'Conectando…'}</p>`;
     else if (estado === 'no') h += `<p class="caja">Aquí no hay conexión en directo.${CLAUDE ? ' Dentro de Claude solo funciona entre personas invitadas por correo.' : ' Comprueba la conexión a internet y recarga la página.'}</p>`;
     else if (estado === 'conectando') h += '<p class="caja">Conectando…</p>';
     else h += '<p class="caja">Estás conectado. Invita a la otra persona por correo desde el menú <b>Share</b>. Aparecerá aquí cuando abra la página con su cuenta de Claude.</p>';
@@ -137,7 +137,7 @@ function Juntos(C) {
     const use = n => window.claude?.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
     use('tts').then(x => tts = x);
     let s, corte = 0; const cae = () => { estado = 'no'; sala = null; gente = []; revisa(); C.panelJuntos(); };
-    try { s = CLAUDE ? await use('room') : await abreSala(si => { clearTimeout(corte); const pon = x => { if (estado !== x) { estado = x; C.panelJuntos(); } }; if (si) pon('si'); else corte = setTimeout(() => pon('no'), 9000); }); } catch (e) { console.error(e); }
+    try { s = CLAUDE ? await use('room') : await abreSala(si => { const pon = x => { if (estado !== x) { estado = x; C.panelJuntos(); } }; if (si) { clearTimeout(corte); corte = 0; pon('si'); } else corte ||= setTimeout(() => pon('no'), 9000); }); } catch (e) { console.error(e); }
     if (!s) return cae();
     sala = s; if (CLAUDE) estado = 'si'; publica(); C.panelJuntos();
     s.onPeers(c => { cambia(c.peers); C.panelJuntos(); }, cae);
