@@ -74,6 +74,7 @@ header h1{font-size:27px;font-weight:700;white-space:nowrap;margin-right:auto}
 <section id="tiempo" aria-label="Lugar y hora">
   <span id="desde">Desde <button id="donde" aria-label="Cambiar de lugar"></button></span>
   <span id="reloj">Ahora, <b id="hora"></b> <span id="dia"></span></span>
+  <button id="bajar" class="solomovil" data-baja>Juntos, ficha y más <svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true"><path d="M2 2l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </section>
 
 <style>
@@ -99,16 +100,24 @@ textarea{min-height:120px;font:14px/1.4 ui-monospace,monospace}
 .reto{font:500 25px/1.15 var(--serif)}
 #roja{position:fixed;inset:0;z-index:99;background:#ff2a10;mix-blend-mode:multiply;pointer-events:none}
 @media(max-width:760px) and (min-width:661px){#app{grid-template-columns:minmax(0,1fr) 320px}}
-@media(max-width:660px){
- #app,#app.solo{grid-template:auto minmax(0,1fr) auto minmax(0,44%)/minmax(0,1fr);grid-template-areas:"top" "sky" "time" "panel"}
- #app.solo{grid-template-rows:auto minmax(0,1fr) auto 0}
- #panel{border-left:0;border-top:1px solid var(--line)}header{padding:6px 10px;gap:8px}header h1{font-size:20px}.busca{flex:1}#bpanel{padding:4px 9px}
- #app.enjuntos:not(.solo) #banda{display:none}
- #tiempo{padding:6px 10px;gap:4px 12px}#cuerpo{padding:14px}.mira button{padding:4px 8px;min-width:44px}
-}
 #cuerpo .quien p+p{margin-top:8px}.pto{margin-right:8px}.ancho{width:100%}
 #dlugar{width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--up);color:var(--ink)}
-#dlugar::backdrop{background:#04100fcc}#dform{display:grid;gap:14px}#dform h2{font-size:32px}#dres{display:grid;gap:4px}#dres button{display:flex;justify-content:space-between;gap:10px;text-align:left;background:var(--bg)}#dres small,#dform small{color:var(--soft);font-size:15px}
+#dlugar::backdrop{background:#04100fcc}#dform{display:grid;gap:14px}#dform h2{font-size:32px}#dform p:empty{display:none}#dnom{color:var(--hot);font-weight:700;margin-top:-8px}#dres{display:grid;gap:4px}#dres button{display:flex;justify-content:space-between;gap:10px;text-align:left;background:var(--bg)}#dres small,#dform small{color:var(--soft);font-size:15px}
+.solomovil{display:none}
+@media(max-width:660px),(max-height:480px){
+ html,body{height:auto}body{overflow:visible;overflow-x:clip}
+ #app,#app.solo{display:block;height:auto;position:relative}
+ #cielo{height:100vh;height:100svh}
+ header{position:absolute;inset:0 0 auto;z-index:5;padding:8px 10px;gap:8px;border:0;background:linear-gradient(#071517e6,#07151700)}header h1{font-size:20px}.busca{flex:1;width:auto}#bpanel{display:none}
+ .mira{top:62px;left:10px}#facil{top:112px;left:10px}.mira button{padding:4px 8px;background:#0b2024a6}#brujula{top:58px;right:4px}
+ .zoom{bottom:calc(var(--pie,104px) + 10px);right:10px}#banda{bottom:calc(var(--pie,104px) + 10px);left:10px;right:64px}#nota{bottom:calc(var(--pie,104px) + 10px);left:10px;max-width:calc(100% - 78px);font-size:15px}
+ #tiempo{position:absolute;left:0;right:0;top:100vh;top:100svh;transform:translateY(-100%);z-index:5;gap:4px 12px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:#0b2024e6;border-top:1px solid var(--line)}
+ #dia{display:none}#reloj{margin-left:auto}#bajar{display:flex;justify-content:center;gap:8px;align-items:center;width:100%;min-height:44px;border:0;background:none;font-weight:700}
+ #panel,#app.solo #panel{display:flex;min-height:100vh;min-height:100svh;border:0}
+ #tabs{position:sticky;top:0;z-index:4;background:var(--up)}#cuerpo{overflow:visible;padding:16px 16px 40px;flex:none}
+ #tabs .solomovil{display:block;color:var(--hot);font-weight:700}
+}
+@media(max-height:480px) and (min-width:661px){#bajar{width:auto;margin-left:12px}#reloj{margin-left:0}#facil{top:62px;left:290px}}
 </style>
 <aside id="panel" aria-label="Información">
   <div id="tabs" role="tablist"></div>
@@ -116,10 +125,11 @@ textarea{min-height:120px;font:14px/1.4 ui-monospace,monospace}
 </aside>
 </div>
 <dialog id="dlugar" aria-labelledby="dtit"><form id="dform">
-  <h2 id="dtit">¿Dónde estás?</h2>
+  <h2 id="dtit">¿Quién eres y dónde estás?</h2>
+  <label class="c">Tu nombre (obligatorio)<input id="dnombre" maxlength="30" required autocomplete="given-name" placeholder="Así te verá la otra persona" aria-describedby="dnom"></label>
+  <p id="dnom" role="alert"></p>
   <label class="c">Tu ciudad o pueblo<input id="dciudad" autocomplete="off" placeholder="Rovaniemi, Soria, Ushuaia…"></label>
   <div id="dres"></div><p id="dmsg" role="status"></p>
-  <label class="c">Tu nombre<input id="dnombre" maxlength="30" autocomplete="given-name" placeholder="Así te verá la otra persona"></label>
   <button type="button" id="dseguir" class="fuerte"></button>
   <button type="button" id="dgps" hidden>Usar mi ubicación</button>
   <small>El lugar solo sirve para colocar las estrellas. Tu nombre, tu ciudad y lo que marcas los ve quien tenga esta página abierta a la vez.</small>
@@ -127,11 +137,11 @@ textarea{min-height:120px;font:14px/1.4 ui-monospace,monospace}
 <div id="roja" hidden></div>
 <script src="lib/astronomy.js"></script>
 <script src="lib/satellite.js"></script>
-<script src="textos.js?v=4"></script>
-<script src="zonas.js?v=4"></script>
+<script src="textos.js?v=5"></script>
+<script src="zonas.js?v=5"></script>
 <script src="lib/tz.js"></script>
-<script src="sala.js?v=4"></script>
-<script src="juntos.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="sala.js?v=5"></script>
+<script src="juntos.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

@@ -33,7 +33,10 @@ function Juntos(C) {
     const b = $('banda'), s = C.estado().sel, con = gente.filter(p => p.o && C.id(p.o) === s), otra = gente.find(p => p.o && C.id(p.o) !== s);
     if (junto && con.length) b.innerHTML = `<span>Miráis a la vez <b>${esc(C.nombre(C.objeto(junto)))}</b></span>` + botonVoz();
     else if (otra) b.innerHTML = `<i style="background:${otra.col}"></i><span><b>${esc(otra.nom)}</b> ha marcado <b>${esc(C.nombre(otra.o))}</b></span><button class="fuerte" data-acompana="${esc(C.id(otra.o))}">Mirar juntos</button>`;
-    b.hidden = !(junto && con.length || otra);
+    const x = C.movil() ? C.sobreMapa() : ''; // en el móvil el panel queda debajo: lo esencial va sobre el mapa
+    if (x && !(junto && con.length) && (!otra || C.jugando())) b.innerHTML = x;
+    else if (C.movil() && junto && con.length) b.innerHTML += '<button data-baja>Leer</button>';
+    b.hidden = !(junto && con.length || otra || x);
   }
 
   /* ---------- voz ---------- */
@@ -90,11 +93,12 @@ function Juntos(C) {
   async function bases() { try { GR ||= await carga('ciudades.json'); busca(); PU ||= await carga('pueblos.json'); busca(); } catch { $('dmsg').textContent = 'No se ha podido cargar la lista de ciudades. Puedes escribir unas coordenadas, como 68.42, 27.41.'; } }
   function lugarDe(x) { const [n, cc, la, lo] = x.c; let z; try { z = cc === 'FI' ? 'Europe/Helsinki' : tzlookup(la, lo); } catch { z = 'UTC'; } return [n, la, lo, z]; }
   function busca() {
+    elegida = null;
     const v = $('dciudad').value.trim(), q = llano(v).replace(/,/g, ' ').split(/\s+/).filter(Boolean), m = v.match(/^(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)$/); op = [];
     if (m && Math.abs(m[1]) <= 90 && Math.abs(m[2]) <= 180) op = [{ c: [`${m[1]}, ${m[2]}`, '', +m[1], +m[2]], pa: 'Coordenadas' }];
     else if (q.length && q.join('').length > 1) { const A = [], B = []; for (const x of [...(GR || []), ...(PU || [])]) { if (!q.every(w => x.s.startsWith(w) || x.s.includes(' ' + w))) continue; (llano(x.c[0]) === q.join(' ') ? A : B).push(x); if (A.length + B.length > 400) break; } op = [...A, ...B.sort((a, b) => b.s.startsWith(q[0]) - a.s.startsWith(q[0]))].slice(0, 7); }
     $('dres').innerHTML = op.map((x, i) => `<button type="button" data-i="${i}"><b>${esc(x.c[0])}</b><small>${esc(x.pa)}</small></button>`).join('');
-    $('dseguir').textContent = !q.length ? 'Seguir en ' + C.estado().lugar[0] : op[0] ? 'Entrar desde ' + op[0].c[0] + (op[0].c[1] ? ', ' + op[0].pa : '') : 'Entrar';
+    $('dseguir').textContent = !q.length ? 'Entrar desde ' + C.estado().lugar[0] : op[0] ? 'Entrar desde ' + op[0].c[0] + (op[0].c[1] ? ', ' + op[0].pa : '') : 'Entrar';
     $('dmsg').textContent = q.join('').length > 1 && !op.length ? PU ? 'No la encuentro. Prueba con el pueblo más cercano o escribe sus coordenadas.' : 'Buscando…' : '';
   }
   // ubicación del dispositivo, redondeada a unos 10 km: basta para colocar las estrellas
@@ -104,18 +108,25 @@ function Juntos(C) {
     navigator.geolocation.getCurrentPosition(async p => {
       const la = +p.coords.latitude.toFixed(1), lo = +p.coords.longitude.toFixed(1); await bases(); let m = null, d = 1e9;
       for (const x of [...(GR || []), ...(PU || [])]) { const q = Math.hypot(x.c[2] - p.coords.latitude, (((x.c[3] - p.coords.longitude + 540) % 360) - 180) * Math.cos(la * R)); if (q < d) { d = q; m = x; } }
-      entra([m && d < 1 ? m.c[0] : la + ', ' + lo, la, lo, lugarDe({ c: ['', m && d < 1 ? m.c[1] : '', la, lo] })[3]]);
+      const n = m && d < 1 ? m.c[0] : la + ', ' + lo; escoge([n, la, lo, lugarDe({ c: ['', m && d < 1 ? m.c[1] : '', la, lo] })[3]], n); entra(elegida);
     }, () => { $('dmsg').textContent = 'No he podido leer tu ubicación. Escribe tu ciudad.'; }, { timeout: 12000, maximumAge: 6e5 });
   });
-  function entra(l) { try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {} /* desbloquea la voz en iPhone */
-    nom = $('dnombre').value.trim().slice(0, 30); graba('nombre', nom); $('dlugar').close(); if (l) C.mudar(l); entrado = true; publica(); if (sala) cambia(sala.peers()); C.panel(); }
-  function pregunta() { $('dnombre').value = nom; $('dciudad').value = ''; busca(); const a = C.estado().lugar; if (!$('dlugar').open) $('dlugar').showModal(); bases(); }
+  let elegida = null; // lugar ya escogido en la pantalla de entrada
+  function entra(l) {
+    const n = $('dnombre').value.trim().slice(0, 30);
+    if (!n) { $('dnom').textContent = 'Escribe tu nombre para entrar.'; $('dnombre').setAttribute('aria-invalid', 'true'); $('dnombre').focus(); return false; }
+    try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {} // desbloquea la voz en iPhone
+    nom = n; graba('nombre', nom); $('dlugar').close(); if (l) C.mudar(l); entrado = true; publica(); if (sala) cambia(sala.peers()); C.panel(); return true;
+  }
+  function escoge(l, texto) { elegida = l; op = []; $('dres').innerHTML = ''; $('dmsg').textContent = ''; $('dciudad').value = texto; $('dseguir').textContent = 'Entrar desde ' + l[0]; }
+  function pregunta() { $('dnombre').value = nom; $('dciudad').value = ''; $('dnom').textContent = ''; $('dnombre').removeAttribute('aria-invalid'); elegida = null; busca(); const a = C.estado().lugar; if (!$('dlugar').open) $('dlugar').showModal(); bases(); }
   $('dciudad').addEventListener('input', busca);
-  const sigue = () => { if (!$('dciudad').value.trim()) entra(null); else if (op[0]) entra(lugarDe(op[0])); else $('dciudad').focus(); };
+  const sigue = () => { if (elegida) entra(elegida); else if (!$('dciudad').value.trim()) entra(null); else if (op[0]) entra(lugarDe(op[0])); else { $('dmsg').textContent = 'Elige una ciudad de la lista.'; $('dciudad').focus(); } };
+  $('dnombre').addEventListener('input', () => { $('dnom').textContent = ''; $('dnombre').removeAttribute('aria-invalid'); });
   $('dform').addEventListener('submit', e => e.preventDefault());
   $('dform').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); sigue(); } });
-  $('dres').addEventListener('click', e => { const b = e.target.closest('button'); if (b) entra(lugarDe(op[b.dataset.i])); });
-  $('dseguir').addEventListener('click', sigue); $('dlugar').addEventListener('cancel', e => { e.preventDefault(); entra(null); });
+  $('dres').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { const x = op[b.dataset.i]; escoge(lugarDe(x), x.c[0] + (x.c[1] ? ', ' + x.pa : '')); if (!$('dnombre').value.trim()) $('dnombre').focus(); } });
+  $('dseguir').addEventListener('click', sigue); $('dlugar').addEventListener('cancel', e => { if (!entrado) e.preventDefault(); });
 
   /* ---------- botones ---------- */
   function propon() {
@@ -124,10 +135,11 @@ function Juntos(C) {
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-    if (d.acompana) { const o = C.objeto(d.acompana); if (o) C.elige(o); }
+    if ('baja' in d) C.baja(); else if ('sube' in d) C.sube();
+    else if (d.acompana) { const o = C.objeto(d.acompana); if (o) { C.elige(o); C.sube(); } }
     else if ('calla' in d) calla(); else if ('oye' in d) { const o = C.objeto(C.estado().sel); if (o) di(relato(o, !!junto), true); }
     else if ('invita' in d) { const u = sala.enlace(), copia = () => navigator.clipboard.writeText(u).then(() => { b.textContent = 'Copiado'; }, () => { $('enlace')?.select(); }); if (navigator.share) navigator.share({ title: 'Cielo de noche', text: 'Mira las estrellas conmigo', url: u }).catch(x => { if (x.name !== 'AbortError') copia(); }); else copia(); }
-    else if ('propon' in d) propon(); else if ('lugarAbrir' in d) pregunta();
+    else if ('propon' in d) { propon(); C.sube(); } else if ('lugarAbrir' in d) pregunta();
   });
   document.addEventListener('change', e => { if (e.target.id === 'voz') { voz = e.target.checked; graba('voz', voz); if (!voz) calla(); } });
 
@@ -143,6 +155,6 @@ function Juntos(C) {
   })();
   try { speechSynthesis.getVoices(); } catch {}
 
-  return { vista, pregunta, botonVoz, gente: () => gente, hay: () => gente.length > 0, empieza: () => { entrado = true; publica(); },
+  return { vista, pregunta, botonVoz, gente: () => gente, hay: () => gente.length > 0, empieza: () => { if (nom) { entrado = true; publica(); } else pregunta(); }, banda,
     marca: () => { publica(); revisa(); }, lugar: publica };
 }

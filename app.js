@@ -103,11 +103,11 @@ const todo = () => [...BODY, ...Object.values(CON), ...SATS, ...STARS.filter(s =
 const conEn = v => { const e = altaz([v[0], v[1], v[2]]); return CON[A.Constellation((Math.atan2(v[1], v[0]) / R + 360) % 360 / 15, e.alt).symbol]; };
 
 /* ---------- proyección estereográfica ---------- */
-let base = {};
+let base = {}, TOPE = 0, PIE = 0; // lo que tapan la cabecera y la barra en el móvil
 function prepara() {
   const a = cam.az * R, h = cam.alt * R, sa = Math.sin(a), ca = Math.cos(a), sh = Math.sin(h), ch = Math.cos(h);
   base = { f: [ch * ca, -ch * sa, sh], r: [-sa, -ca, 0], u: [-sh * ca, sh * sa, ch] };
-  cx = W / 2; cy = Hh / 2; S = Math.min(W, Hh) / 2 / (2 * Math.tan(cam.fov * R / 4));
+  cx = W / 2; cy = TOPE + (Hh - TOPE - PIE) / 2; S = Math.min(W, Hh - TOPE - PIE) / 2 / (2 * Math.tan(cam.fov * R / 4));
 }
 function px(v) {
   const { f, r, u } = base, Z = v[0] * f[0] + v[1] * f[1] + v[2] * f[2], k = 2 / Math.max(1e-4, 1 + Z);
@@ -226,7 +226,7 @@ function pinta() {
     g.closePath(); g.fillStyle = mezcla([4, 12, 12], [16, 38, 36], luz); g.fill('evenodd');
   } else { g.strokeStyle = '#8fc7bd88'; g.lineWidth = 1; const P = []; for (let a = 0; a <= 360; a += 2) P.push(dir(a, 0)); linea(P); }
   RUMBO.forEach((n, i) => {
-    const p = px(dir(i * 45, capas.suelo ? -3.5 : -2)); if (!(i % 2) && cam.alt < 70 && p[2] > .1 && p[1] > Hh - 46) p[1] = Hh - 46; if (!dentro(p, 20)) return;
+    const p = px(dir(i * 45, capas.suelo ? -3.5 : -2)); if (!(i % 2) && cam.alt < 70 && p[2] > .1 && p[1] > Hh - PIE - 46) p[1] = Hh - PIE - 46; if (!dentro(p, 20)) return;
     if (i % 2) return texto(n, p[0], p[1], { al: 'center', c: '#8fb0aa', f: '14px "Alegreya Sans",sans-serif', fijo: true });
     const N = !i; g.fillStyle = N ? '#ff8468' : '#dfe9e4'; g.beginPath(); g.arc(p[0], p[1], N ? 17 : 13, 0, 7); g.fill();
     if (N) { const h = px(dir(0, colina(0))); g.beginPath(); g.moveTo(p[0] - 8, p[1] - 14); g.lineTo(p[0] + 8, p[1] - 14); g.lineTo(p[0] + (h[0] - p[0]) * 1.1, Math.min(h[1], p[1] - 26)); g.fill(); }
@@ -345,6 +345,16 @@ const fase = () => { const p = A.MoonPhase(new Date(t)), i = p < 7 || p > 353 ? 
 const magTxt = m => m < -3 ? 'se ve incluso desde el centro de una ciudad' : m < 1.5 ? 'fácil desde la ciudad' : m < 3.5 ? 'visible desde las afueras' : m < 6 ? 'necesita un cielo oscuro' : m < 9 ? 'necesita prismáticos' : 'necesita telescopio';
 const mdia = s => +s.slice(3) + ' de ' + MESES[+s.slice(0, 2) - 1];
 
+/* ---------- móvil: el mapa llena la pantalla y el panel queda debajo ---------- */
+const MQ = matchMedia('(max-width:660px),(max-height:480px)'), movil = () => MQ.matches;
+const rueda = y => { if (movil()) scrollTo({ top: y, behavior: calma ? 'auto' : 'smooth' }); };
+const sube = () => rueda(0), baja = () => rueda($('panel').offsetTop);
+function sobreMapa() {
+  if (juego?.on) { const e = juego.obj; if (!e) return ''; return `<span>${juego.hecho ? `<b>${esc(nombre(e))}</b>. ${juego.msg}` : `${juego.msg ? juego.msg + ' ' : ''}¿Dónde está <b>${esc(nombre(e))}</b>?`}</span>${juego.hecho ? '<button class="fuerte" data-sig>Siguiente</button>' : ''}<button data-baja>Más</button>`; }
+  if (tab === 'guia') { const L = pasosGuia(), G = L[paso]; if (G) return `<span><b>${esc(nombre(G.o))}</b></span>${paso < L.length - 1 ? '<button class="fuerte" data-paso="1">Siguiente</button>' : ''}<button data-baja>Leer</button>`; }
+  return sel ? `<span><b>${esc(nombre(sel))}</b></span><button data-baja>Ver ficha</button>` : '';
+}
+
 /* ---------- panel ---------- */
 const punos = a => a > 75 ? 'casi encima de tu cabeza' : a < 7 ? 'rozando el horizonte' : a < 15 ? 'a un puño sobre el horizonte' : `a unos ${Math.round(a / 10)} puños sobre el horizonte`;
 let memoG = [];
@@ -370,9 +380,8 @@ const dl = f => '<dl>' + f.filter(Boolean).map(([a, b]) => `<dt>${a}</dt><dd>${b
 const item = (o, der, sub) => `<button data-ir="${esc(idDe(o))}"><b>${esc(nombre(o))}</b><span>${der}</span><small>${sub}</small></button>`;
 let CLAVE = {};
 function panel(suave) {
-  $('app').classList.toggle('enjuntos', tab === 'juntos');
-  $('tabs').innerHTML = TABS.map(([k, n]) => `<button role="tab" id="tab-${k}" data-tab="${k}" aria-selected="${tab === k || k === 'mas' && MAS.includes(tab)}">${n}</button>`).join('');
-  const y = $('cuerpo').scrollTop; $('cuerpo').innerHTML = { juntos: () => J.vista(), mas: vMas, guia: vGuia, ficha, noche: vNoche, juego: vJuego, luces: vLuces, ajustes: vAjustes }[tab](); $('cuerpo').scrollTop = suave ? y : 0;
+  $('tabs').innerHTML = '<button data-sube class="solomovil">Mapa</button>' + TABS.map(([k, n]) => `<button role="tab" id="tab-${k}" data-tab="${k}" aria-selected="${tab === k || k === 'mas' && MAS.includes(tab)}">${n}</button>`).join('');
+  const y = $('cuerpo').scrollTop; $('cuerpo').innerHTML = { juntos: () => J.vista(), mas: vMas, guia: vGuia, ficha, noche: vNoche, juego: vJuego, luces: vLuces, ajustes: vAjustes }[tab](); $('cuerpo').scrollTop = suave ? y : 0; J?.banda();
 }
 function ficha() {
   const o = sel; if (!o) return '<h2>Pulsa el cielo</h2><p>Toca una estrella, un planeta, un satélite o cualquier zona del mapa para ver qué es. Arrastra para mirar alrededor y usa la rueda o dos dedos para acercarte.</p>';
@@ -410,7 +419,7 @@ function ficha() {
   }
   let sp = ''; if (o.k !== 'sat') { const s = salidas(o); sp = dl(s.sale || s.pone ? [s.sale && ['Sale', cuando(s.sale)], s.culmina && ['Más alto', `${hora(s.culmina)}, a ${num(s.max)}°`], s.pone && ['Se pone', cuando(s.pone)]] : [p.alt > 0 ? ['Horario', 'no se pone nunca desde aquí'] : ['Horario', o.k === 'body' ? 'no sale desde aquí en esta fecha' : 'nunca sale desde aquí'], p.alt > 0 && s.culmina && ['Más alto', `${hora(s.culmina)}, a ${num(s.max)}°`]]); }
   const ver = o.k !== 'sat' && (o.k === 'body' || 90 - Math.abs(lugar[1] - o.dec) > 3) && o.id !== 'Sun' && (!p || p.alt < 10 || altaz(cuerpos.Sun.h).alt > -6);
-  return `<h2>${esc(nombre(o))}</h2><p class="sub">${esc(sub)}</p>${alt || ''}<div class="fila"><button data-centra>Centrar</button><span id="fvoz">${J.botonVoz()}</span>${ver ? '<button data-proxima class="fuerte">¿Cuándo se verá bien?</button>' : ''}</div>${cuerpo}${dl(datos)}${o.k === 'sat' ? '' : '<h3>Desde ' + esc(lugar[0]) + '</h3>'}${sp}${extra}`;
+  return `<h2>${esc(nombre(o))}</h2><p class="sub">${esc(sub)}</p>${alt || ''}<div class="fila"><button data-centra>Ver en el mapa</button><span id="fvoz">${J.botonVoz()}</span>${ver ? '<button data-proxima class="fuerte">¿Cuándo se verá bien?</button>' : ''}</div>${cuerpo}${dl(datos)}${o.k === 'sat' ? '' : '<h3>Desde ' + esc(lugar[0]) + '</h3>'}${sp}${extra}`;
 }
 const enlace = (o, a) => `<p>${a}<button data-ir="${idDe(o)}">${esc(nombre(o))}</button></p>`;
 function vNoche() {
@@ -459,7 +468,7 @@ function vJuego() {
 
 /* ---------- eventos del panel ---------- */
 function abre(id) { const o = CLAVE[id] || SATS.find(s => idDe(s) === id); if (!o) return; elige(o, true); }
-$('panel').addEventListener('click', e => {
+const pulsa = e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.tab) { if (d.tab === 'guia') return irPaso(paso); tab = d.tab; panel(); sucio = true; }
   else if (d.paso) irPaso(paso + +d.paso);
@@ -473,7 +482,10 @@ $('panel').addEventListener('click', e => {
   else if ('fin' in d) { juego = null; panel(); reloj(); sucio = true; }
   else if (b.id === 'ptle') { const x = $('tle').value, n = leeTLE(x).length; if (n) { graba('tle', x); cargaSats(); calcula(); indexa(); } $('mtle').textContent = n ? `${n} órbitas leídas. Hay ${SATS.length} satélites en el mapa.` : 'No he encontrado ninguna órbita válida. Copia las tres líneas completas de cada satélite.'; }
   else if (b.id === 'btle') { graba('tle', ''); cargaSats(); calcula(); indexa(); $('mtle').textContent = `${SATS.length} satélites cargados.`; }
-});
+};
+$('panel').addEventListener('click', e => { const d = e.target.closest('button')?.dataset; pulsa(e); if (!d) return; if ('centra' in d || d.paso || d.juego || 'sig' in d || 'rend' in d) sube(); else if (d.ir || d.tab) baja(); });
+$('banda').addEventListener('click', pulsa);
+
 $('panel').addEventListener('change', e => { const d = e.target; if (d.dataset.capa) { capas[d.dataset.capa] = d.checked; graba('capas', capas); $('roja').hidden = !capas.roja; vista(); limita(); } });
 function mudar(l, auto) {
   lugar = l; graba('lugar', auto ? null : l); obs = new A.Observer(l[1], l[2], 0); t = Date.now();
@@ -508,7 +520,7 @@ function conecta() {
   J = Juntos({ esc, lee, graba, nombre, relato, desde, rumbo, punos, mudar, panel: () => panel(true), id: idDe, objeto: k => k && CLAVE[k] || null,
     estado: () => ({ sel: idDe(sel) || null, lugar, t }),
     mira: o => { if (juego?.on || dedos.size) return; if (tab === 'ficha') tab = 'juntos'; panel(true); enfoca(o); }, elige: o => { if (juego?.on) juego = null; elige(o, true); }, abre: k => { if (!juego?.on) { tab = k; panel(); } },
-    repinta: () => { sucio = true; }, panelJuntos: () => { if (tab === 'juntos') panel(true); }, panelVoz: () => { if (tab === 'juntos') panel(true); else if ($('fvoz')) $('fvoz').innerHTML = J.botonVoz(); }, avisa: aviso,
+    repinta: () => { sucio = true; }, panelJuntos: () => { if (tab === 'juntos') panel(true); }, movil, sobreMapa, sube, baja, jugando: () => !!juego?.on, panelVoz: () => { if (tab === 'juntos') panel(true); else if ($('fvoz')) $('fvoz').innerHTML = J.botonVoz(); }, avisa: aviso,
     brillantes: () => [...STARS.filter(s => s.m < 2.1 && ESTR[s.id]), ...BODY.filter(b => !['Sun', 'Uranus', 'Neptune', 'Mercury'].includes(b.id)), DSO.find(d => d.id === 'M45')] });
 }
 
@@ -518,7 +530,7 @@ function bucle(n) {
   if (n - seg > 1000) { seg = n; t = Date.now(); calcula(); reloj(); if (listo && Math.floor(t / MIN) !== minuto) { minuto = Math.floor(t / MIN); if (['juntos', 'ficha', 'noche'].includes(tab) && !$('cuerpo').contains(document.activeElement)) panel(true); } }
   if (sucio) { sucio = false; pinta(); } requestAnimationFrame(bucle);
 }
-const tam = new ResizeObserver(() => { const b = $('cielo').getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!b.width) return; W = b.width; Hh = b.height; cv.width = W * d; cv.height = Hh * d; g.setTransform(d, 0, 0, d, 0, 0); if (listo) { pinta(); sucio = true; } });
+const tam = new ResizeObserver(() => { const b = $('cielo').getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!b.width) return; TOPE = movil() ? document.querySelector('header').offsetHeight : 0; PIE = movil() ? $('tiempo').offsetHeight : 0; $('app').style.setProperty('--pie', PIE + 'px'); W = b.width; Hh = b.height; cv.width = W * d; cv.height = Hh * d; g.setTransform(d, 0, 0, d, 0, 0); if (listo) { pinta(); sucio = true; } });
 async function orbitas() { // fuera de Claude se piden a CelesTrak, como mucho una vez al día
   if (window.claude?.use || Date.now() - lee('tleHora', 0) < DIA) return;
   try { const T = await Promise.all([25544, 48274, 20580].map(async n => { const r = await fetch(`https://celestrak.org/NORAD/elements/gp.php?CATNR=${n}&FORMAT=tle`); if (!r.ok) throw r.status; return r.text(); })); const x = T.join('\n'); if (leeTLE(x).length) { graba('tleAuto', x); graba('tleHora', Date.now()); cargaSats(); indexa(); calcula(); } } catch (e) { console.warn('Órbitas sin actualizar', e); }
@@ -531,7 +543,7 @@ async function arranca(previo) {
   cargaSats(); indexa(); listo = true; orbitas();
   if (previo?.cam) { cam = previo.cam; tab = previo.tab; calcula(); sel = CLAVE[previo.sel] || null; }
   else calcula();
-  $('carga').remove(); $('roja').hidden = !capas.roja; tam.observe($('cielo')); selLugar(); vista(); reloj(); conecta(); if (previo?.cam) { panel(); J.empieza(); } else { const L = pasosGuia(); if (L[0]) { const p = altaz(horDe(L[0].o)); cam = { az: p.az, alt: Math.max(20, p.alt), fov: 90 }; } panel(); J.pregunta(); } requestAnimationFrame(bucle);
+  $('carga').remove(); $('roja').hidden = !capas.roja; tam.observe($('cielo')); tam.observe($('tiempo')); selLugar(); vista(); reloj(); conecta(); if (previo?.cam) { panel(); J.empieza(); } else { const L = pasosGuia(); if (L[0]) { const p = altaz(horDe(L[0].o)); cam = { az: p.az, alt: Math.max(20, p.alt), fov: 90 }; } panel(); J.pregunta(); } requestAnimationFrame(bucle);
   document.fonts?.ready.then(() => sucio = true); document.fonts?.load('italic 500 18px Alegreya').then(() => sucio = true).catch(() => {});
 }
 const falla = e => { console.error(e); const c = $('carga'); if (c) c.textContent = 'No se ha podido cargar el catálogo de estrellas. Recarga la página para intentarlo de nuevo.'; };
