@@ -16,7 +16,7 @@ const zona = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const detecta = () => { const l = LUGARES.find(l => l[3] === zona), z = ZONAS[zona]; return l ? [...l] : z ? [zona.split('/').pop().replace(/_/g, ' '), ...z, zona] : [...LUGARES[0]]; };
 let lugar = lee('lugar', null) || detecta();
 let obs = new A.Observer(lugar[1], lugar[2], 0);
-let capas = { lineas: true, nombres: true, estrellas: true, via: true, profundo: true, sat: true, lluvias: true, suelo: true, facil: true, figuras: true, ecl: false, roja: false, ...lee('capas', {}) };
+let capas = { lineas: true, nombres: true, estrellas: true, via: true, profundo: true, sat: true, lluvias: true, suelo: true, facil: true, figuras: true, ecl: false, roja: false, ...lee('capas', {}), facil: true }; // siempre se abre en vista fácil
 let aprendidas = new Set(lee('aprendidas', []));
 let t = Date.now(), cam = { az: 140, alt: 35, fov: 85 }, sel = null, tab = 'juntos', J = null, paso = 0, juego = null, sobre = null;
 let STARS = [], CON = {}, VIA = [], SATS = [], porHip = {}, sucio = true, W = 1, Hh = 1, S = 1, cx = 0, cy = 0, hits = [], M = null, cuerpos = {}, listo = false;
@@ -40,9 +40,11 @@ const matriz = ms => A.Rotation_EQJ_HOR(A.MakeTime(new Date(ms)), obs).rot;
 const solAlt = ms => { const T = A.MakeTime(new Date(ms)), e = A.Equator('Sun', T, obs, true, true); return A.Horizon(T, obs, e.ra, e.dec).altitude; };
 const eqCuerpo = (b, ms) => { const e = A.Equator(b, A.MakeTime(new Date(ms)), obs, false, true); return { v: vec(e.ra * 15, e.dec), ra: e.ra * 15, dec: e.dec, dist: e.dist }; };
 
+const memoMag = {}; // el brillo de un planeta cambia despacio: basta calcularlo una vez por hora
+function magDe(b) { const k = b + Math.floor(t / H); return memoMag[k] ??= A.Illumination(b, A.MakeTime(new Date(t))).mag; }
 function calcula() {
   M = matriz(t);
-  for (const b in CUERPOS) { const e = eqCuerpo(b, t); cuerpos[b] = { ...e, h: gira(M, e.v) }; }
+  for (const b in CUERPOS) { const e = eqCuerpo(b, t); cuerpos[b] = { ...e, h: gira(M, e.v), mag: b === 'Sun' ? -27 : magDe(b) }; }
   for (const s of SATS) s.p = posSat(s, t);
   sucio = true;
 }
@@ -122,6 +124,8 @@ const dentro = (p, m = 40) => p[2] > -.75 && p[0] > -m && p[0] < W + m && p[1] >
 /* ---------- dibujo ---------- */
 const cv = $('c'), g = cv.getContext('2d');
 const colorBV = b => b < -.05 ? 0 : b < .2 ? 1 : b < .5 ? 2 : b < .8 ? 3 : b < 1.2 ? 4 : 5;
+// Tamaño según el brillo real: el área del disco es proporcional a la luz que nos llega (5 magnitudes = 100 veces).
+const radio = m => 4.3 * 10 ** (-.2 * m);
 const TONOS = ['#b4ceff', '#dbe7ff', '#fbfaff', '#fff4dc', '#ffdcae', '#ffbd8f'];
 const brillo = (c, r0 = .12) => { const e = document.createElement('canvas'); e.width = e.height = 64; const x = e.getContext('2d'), d = x.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, '#fff'); d.addColorStop(r0, c); d.addColorStop(r0 * 2.2, c + '44'); d.addColorStop(1, c + '00'); x.fillStyle = d; x.fillRect(0, 0, 64, 64); return e; };
 const PUNTOS = TONOS.map(c => brillo(c, .2));
@@ -184,10 +188,12 @@ function pinta() {
   for (const s of STARS) {
     if (s.m > lim) break;
     const v = gira(M, s.v); if (oculto(v)) continue; const p = px(v); if (!dentro(p, 10)) continue;
-    const r = Math.max(1.5, (8.2 - 1.75 * Math.min(4, s.m) - .55 * Math.max(0, s.m - 4)) * esc0) * (facil ? 1.4 : 1.15);
-    g.globalAlpha = Math.min(1, Math.max(.35, 1.25 - s.m * .13)); g.drawImage(PUNTOS[s.c], p[0] - r, p[1] - r, r * 2, r * 2);
+    const real = radio(s.m) * esc0, r = Math.max(.8, real); // las que no llegan a un punto se atenúan en vez de encoger
+    if (s.m < 1.6) { const q = r * 2.1; g.globalAlpha = .22; g.drawImage(PUNTOS[s.c], p[0] - q, p[1] - q, q * 2, q * 2); }
+    g.globalAlpha = Math.max(.28, Math.min(1, (real / .8) ** 1.2)); g.fillStyle = TONOS[s.c]; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill();
     hits.push({ x: p[0], y: p[1], r: s.m < 2.6 ? 16 : s.m < 4 ? 11 : 7, o: s, w: s.m });
-    if (capas.estrellas && !mudo && (s.n || ESTR[s.id]) && s.m < Math.min(5, 1.7 + Math.max(0, Math.log2(85 / cam.fov)) * 1.5)) nombres.push([s, p, r]);
+    if (capas.estrellas && !mudo && s.id === 11767) nombres.unshift([s, p, r]); // la Polar siempre lleva nombre
+    else if (capas.estrellas && !mudo && (s.n || ESTR[s.id]) && s.m < Math.min(5, 1.7 + Math.max(0, Math.log2(85 / cam.fov)) * 1.5)) nombres.push([s, p, r]);
   }
   g.globalAlpha = 1;
   // cielo profundo
@@ -202,8 +208,8 @@ function pinta() {
   for (const o of [...BODY].reverse()) {
     const b = cuerpos[o.id], v = b.h; if (oculto(v)) continue; const p = px(v); if (!dentro(p, 80)) continue;
     const [, , col, km] = CUERPOS[o.id], real = Math.asin(km / (b.dist * 149597870.7)) * S * 2 / (1 + p[2]);
-    const r = Math.max(real, { Sun: 15, Moon: 13, Venus: 6.5, Jupiter: 6, Mars: 4.5, Saturn: 4.5, Mercury: 3.5, Uranus: 3, Neptune: 3 }[o.id]);
-    if (o.id !== 'Moon') { const q = r * (o.id === 'Sun' ? 4 : 2.6); g.globalAlpha = .55; g.drawImage(PUNTOS[3], p[0] - q, p[1] - q, q * 2, q * 2); g.globalAlpha = 1; }
+    const r = Math.max(real, o.id === 'Sun' ? 19 : o.id === 'Moon' ? 17 : Math.max(1.6, Math.min(15, radio(b.mag) * esc0))); // planetas, con la misma escala que las estrellas
+    if (o.id !== 'Moon') { const q = r * (o.id === 'Sun' ? 3 : 1.9); g.globalAlpha = .3; g.drawImage(PUNTOS[3], p[0] - q, p[1] - q, q * 2, q * 2); g.globalAlpha = 1; }
     if (o.id === 'Moon') luna(p, r); else { g.fillStyle = col; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill(); }
     if (o.id === 'Saturn') { g.strokeStyle = col; g.lineWidth = 1.4; g.beginPath(); g.ellipse(p[0], p[1], r * 2.1, r * .6, -.35, 0, 7); g.stroke(); }
     hits.push({ x: p[0], y: p[1], r: Math.max(18, r), o, w: -5 });
@@ -241,7 +247,7 @@ function pinta() {
   // flecha de la guía
   const G = tab === 'guia' && pasosGuia()[paso]; if (G && G.de && !mudo) flecha(G.de.map(deHip), horDe(G.o));
   // selección y rótulos
-  if (sel && sel.k !== 'con') { const v = horDe(sel); if (v && !oculto(v)) { const p = px(v); g.strokeStyle = '#ff8468'; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], sel.id === 'Moon' || sel.id === 'Sun' ? 23 : 17, 0, 7); g.stroke(); if (!mudo && sel.k === 'star') texto(nombre(sel), p[0] + 22, p[1], { c: '#ffb39e', f: '700 16px "Alegreya Sans",sans-serif', fijo: true }); } }
+  if (sel && sel.k !== 'con') { const v = horDe(sel); if (v && !oculto(v)) { const p = px(v); g.strokeStyle = '#ff8468'; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], sel.id === 'Moon' || sel.id === 'Sun' ? 27 : 18, 0, 7); g.stroke(); if (!mudo && sel.k === 'star') texto(nombre(sel), p[0] + 22, p[1], { c: '#ffb39e', f: '700 16px "Alegreya Sans",sans-serif', fijo: true }); } }
   if (capas.nombres && !mudo) for (const id in CON) {
     const c = CON[id]; if (c !== cs && c.rank > (cam.fov > 95 ? 1 : cam.fov > 60 ? 2 : 3) || facil && c !== cs && !FA.includes(id)) continue; const v = gira(M, c.v); if (oculto(v)) continue; const p = px(v); if (!dentro(p, 0)) continue;
     texto(nombre(c), p[0], p[1], { f: `italic 500 ${c === cs ? 23 : 18}px Alegreya,serif`, c: c === cs ? '#ff8468' : '#a9d0c8', al: 'center', fijo: c === cs });
@@ -392,7 +398,7 @@ function ficha() {
     const desig = GRIEGO[o.b[0]] ? `${o.b} ${CON[o.con]?.gen || ''}` : ''; sub = 'Estrella' + (desig ? ', ' + desig : '');
     const h = historiaPropia(idDe(o)) || e?.[1]; cuerpo = h ? `<p>${h}</p>` : '';
     const año = +local(t).slice(0, 4) - Math.round(o.d);
-    datos = [['Brillo', `magnitud ${num(o.m, 2)}`], ['Se ve', magTxt(o.m)], o.d && ['Distancia', `unos ${redondo(o.d)} años luz`], ['Color', ['azul', 'blanco azulado', 'blanco', 'blanco amarillento', 'anaranjado', 'rojizo'][o.c]], ['Temperatura', `unos ${num(T)} °C`], L && ['Luz que emite', L > 1.5 ? `${redondo(L)} veces la del Sol` : L > .67 ? 'similar a la del Sol' : `el ${num(L * 100, L < .1 ? 1 : 0)} % de la del Sol`]];
+    datos = [['Brillo', `magnitud ${num(o.m, 2)}`], STARS.indexOf(o) < 100 && ['Puesto', `la ${STARS.indexOf(o) + 1}.ª más brillante`], ['Se ve', magTxt(o.m)], o.d && ['Distancia', `unos ${redondo(o.d)} años luz`], ['Color', ['azul', 'blanco azulado', 'blanco', 'blanco amarillento', 'anaranjado', 'rojizo'][o.c]], ['Temperatura', `unos ${num(T)} °C`], L && ['Luz que emite', L > 1.5 ? `${redondo(L)} veces la del Sol` : L > .67 ? 'similar a la del Sol' : `el ${num(L * 100, L < .1 ? 1 : 0)} % de la del Sol`]];
     if (o.d && o.d < 1500) extra = `<p>La luz que ves salió de ella ${año > 0 ? 'hacia el año ' + año : 'antes de nuestra era'}.</p>`;
     if (CON[o.con]) extra += enlace(CON[o.con], 'Está en ');
   } else if (o.k === 'con') {
