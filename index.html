@@ -49,6 +49,12 @@ header h1{font-size:27px;font-weight:700;white-space:nowrap;margin-right:auto}
 #nota{position:absolute;bottom:12px;left:12px;width:max-content;max-width:calc(100% - 84px);padding:7px 14px;border-radius:8px;background:#081719e6;pointer-events:none}
 .mira,.zoom{position:absolute;display:flex;gap:4px}.mira{top:12px;left:12px}.zoom{bottom:12px;right:12px;flex-direction:column}
 .mira .norte{color:var(--hot);border-color:var(--hot);font-weight:700}
+.apunta{position:absolute;top:112px;left:12px;display:flex;gap:6px}.apunta button{padding:4px 12px;background:#0b2024d9}.apunta button[aria-pressed=true]{background:var(--hot)}
+#cal{position:absolute;top:166px;left:12px;right:12px;width:fit-content;max-width:430px;z-index:2;display:grid;gap:10px;padding:12px 14px;border-radius:10px;background:#0b2024f2;border:1px solid var(--line)}
+#cal.abajo{top:auto!important;bottom:12px;right:66px}
+#dtuto{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;color:var(--ink);overflow:hidden}#dtuto::backdrop{background:none}#dtuto.sinfoco{background:#04100fa6}
+#tfoco{position:absolute;border:3px solid var(--hot);border-radius:12px;box-shadow:0 0 0 200vmax #04100fa6}
+#tcarta{position:absolute;left:50%;transform:translateX(-50%);width:min(400px,calc(100vw - 28px));padding:18px 20px;border-radius:14px;background:var(--up);border:1px solid var(--line);display:grid;gap:10px}#tcarta h2{font-size:27px}#tcarta .fila{justify-content:flex-end;margin-top:4px}
 #facil{position:absolute;top:62px;left:12px;padding:4px 12px}#facil[aria-pressed=false]{background:#0b2024d9}
 #brujula{position:absolute;top:8px;right:8px;display:grid;justify-items:center;padding:2px 4px;border:0;background:none;font-size:15px;line-height:1.2;text-shadow:0 0 4px #000}
 .mira button,.zoom button{background:#0b2024d9;padding:4px 11px;min-width:44px}
@@ -62,6 +68,8 @@ header h1{font-size:27px;font-weight:700;white-space:nowrap;margin-right:auto}
   <p id="nota" role="status" hidden></p>
   <div class="mira" role="group" aria-label="Mirar hacia"><button data-az="0" class="norte">N</button><button data-az="90">E</button><button data-az="180">S</button><button data-az="270">O</button><button data-az="z">Cenit</button></div>
   <button id="facil" aria-pressed="true">Vista fácil</button>
+  <div class="apunta"><button id="apunta" aria-pressed="false" hidden>Apuntar con el móvil</button><button id="calibra" hidden>Calibrar</button></div>
+  <div id="cal" role="status" hidden></div>
   <button id="brujula" aria-label="Brújula: girar hacia el norte"><svg viewBox="-50 -50 100 100" width="64" height="64" aria-hidden="true"><circle r="47" fill="#0b2024" stroke="#a9c3bd" stroke-width="2"/><g id="aguja"><path d="M0-22 9 4H-9z" fill="#ff8468"/><path d="M0 26 9 4H-9z" fill="#a9c3bd"/><text y="-27" text-anchor="middle" font-size="22" font-weight="700" fill="#ff8468">N</text></g></svg><span id="rumbo"></span></button>
   <div class="zoom"><button id="mas" aria-label="Acercar">+</button><button id="menos" aria-label="Alejar">−</button></div>
 </main>
@@ -109,7 +117,7 @@ textarea{min-height:120px;font:14px/1.4 ui-monospace,monospace}
  #app,#app.solo{display:block;height:auto;position:relative}
  #cielo{height:100vh;height:100svh}
  header{position:absolute;inset:0 0 auto;z-index:5;padding:8px 10px;gap:8px;border:0;background:linear-gradient(#071517e6,#07151700)}header h1{font-size:20px}.busca{flex:1;width:auto}#bpanel{display:none}
- .mira{top:62px;left:10px}#facil{top:112px;left:10px}.mira button{padding:4px 8px;background:#0b2024a6}#brujula{top:58px;right:4px}
+ .mira{top:62px;left:10px}#facil{top:112px;left:10px}.apunta{top:162px;left:10px}#cal{top:214px;left:10px;right:10px}#cal.abajo{bottom:calc(var(--pie,104px) + 10px)}.mira button{padding:4px 8px;background:#0b2024a6}#brujula{top:58px;right:4px}
  .zoom{bottom:calc(var(--pie,104px) + 10px);right:10px}#banda{bottom:calc(var(--pie,104px) + 10px);left:10px;right:64px}#nota{bottom:calc(var(--pie,104px) + 10px);left:10px;max-width:calc(100% - 78px);font-size:15px}
  #tiempo{position:absolute;left:0;right:0;top:100vh;top:100svh;transform:translateY(-100%);z-index:5;gap:4px 12px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:#0b2024e6;border-top:1px solid var(--line)}
  #dia{display:none}#reloj{margin-left:auto}#bajar{display:flex;justify-content:center;gap:8px;align-items:center;width:100%;min-height:44px;border:0;background:none;font-weight:700}
@@ -117,7 +125,7 @@ textarea{min-height:120px;font:14px/1.4 ui-monospace,monospace}
  #tabs{position:sticky;top:0;z-index:4;background:var(--up)}#cuerpo{overflow:visible;padding:16px 16px 40px;flex:none}
  #tabs .solomovil{display:block;color:var(--hot);font-weight:700}
 }
-@media(max-height:480px) and (min-width:661px){#bajar{width:auto;margin-left:12px}#reloj{margin-left:0}#facil{top:62px;left:290px}}
+@media(max-height:480px) and (min-width:661px){#bajar{width:auto;margin-left:12px}#reloj{margin-left:0}#facil{top:62px;left:290px}.apunta{top:62px;left:408px}#cal{top:112px}#cal.abajo{max-width:330px;padding:8px 12px;font-size:15px}}
 </style>
 <aside id="panel" aria-label="Información">
   <div id="tabs" role="tablist"></div>
@@ -134,15 +142,18 @@ textarea{min-height:120px;font:14px/1.4 ui-monospace,monospace}
   <button type="button" id="dgps" hidden>Usar mi ubicación</button>
   <small>El lugar solo sirve para colocar las estrellas. Tu nombre, tu ciudad y lo que marcas los ve quien tenga esta página abierta a la vez.</small>
 </form></dialog>
+<dialog id="dtuto" aria-labelledby="ttit"><div id="tfoco" hidden></div><div id="tcarta"><span id="tnum" class="sub"></span><h2 id="ttit"></h2><p id="ttxt"></p><div class="fila"><button id="tsalta">Saltar</button><button id="tsig" class="fuerte">Siguiente</button></div></div></dialog>
 <div id="roja" hidden></div>
 <script src="lib/astronomy.js"></script>
 <script src="lib/satellite.js"></script>
-<script src="textos.js?v=9"></script>
-<script src="historias.js?v=9"></script>
-<script src="zonas.js?v=9"></script>
+<script src="textos.js?v=10"></script>
+<script src="historias.js?v=10"></script>
+<script src="zonas.js?v=10"></script>
 <script src="lib/tz.js"></script>
-<script src="sala.js?v=9"></script>
-<script src="juntos.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="sala.js?v=10"></script>
+<script src="declinacion.js?v=10"></script>
+<script src="apuntar.js?v=10"></script>
+<script src="juntos.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
