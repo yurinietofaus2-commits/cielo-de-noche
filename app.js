@@ -390,7 +390,7 @@ function ficha() {
   if (o.k === 'star') {
     const e = ESTR[o.id], M0 = o.d && o.m - 5 * Math.log10(o.d / 32.6156), L = o.d && 10 ** (.4 * (4.83 - M0)), T = Math.round(4600 * (1 / (.92 * o.bv + 1.7) + 1 / (.92 * o.bv + .62)) / 100 - 2.73) * 100;
     const desig = GRIEGO[o.b[0]] ? `${o.b} ${CON[o.con]?.gen || ''}` : ''; sub = 'Estrella' + (desig ? ', ' + desig : '');
-    cuerpo = e ? `<p>${e[1]}</p>` : '';
+    const h = historiaPropia(idDe(o)) || e?.[1]; cuerpo = h ? `<p>${h}</p>` : '';
     const año = +local(t).slice(0, 4) - Math.round(o.d);
     datos = [['Brillo', `magnitud ${num(o.m, 2)}`], ['Se ve', magTxt(o.m)], o.d && ['Distancia', `unos ${redondo(o.d)} años luz`], ['Color', ['azul', 'blanco azulado', 'blanco', 'blanco amarillento', 'anaranjado', 'rojizo'][o.c]], ['Temperatura', `unos ${num(T)} °C`], L && ['Luz que emite', L > 1.5 ? `${redondo(L)} veces la del Sol` : L > .67 ? 'similar a la del Sol' : `el ${num(L * 100, L < .1 ? 1 : 0)} % de la del Sol`]];
     if (o.d && o.d < 1500) extra = `<p>La luz que ves salió de ella ${año > 0 ? 'hacia el año ' + año : 'antes de nuestra era'}.</p>`;
@@ -398,21 +398,21 @@ function ficha() {
   } else if (o.k === 'con') {
     const [, org, txt, enc] = CONS[o.id], br = STARS.filter(s => s.con === o.id).slice(0, 5); sub = `Constelación, en latín ${o.la}`;
     let m = ((o.ra + 360) % 360 / 15 - 10) / 2; const d0 = new Date(Date.UTC(2026, 2, 21) + m * 30.44 * DIA);
-    cuerpo = `<p>${txt}</p>${enc ? `<h3>Cómo encontrarla</h3><p>${enc}</p>` : ''}`;
+    cuerpo = `<p>${historiaPropia(idDe(o)) || txt}</p>${enc ? `<h3>Cómo encontrarla</h3><p>${enc}</p>` : ''}`;
     datos = [['Origen', org === 'clásica' ? 'la Antigüedad' : 'siglos XVI a XVIII'], ['Mejor mes', `${MESES[d0.getUTCMonth()]}, hacia las 22 h`], ['Abreviatura', o.id]];
     extra = `<h3>Sus estrellas más brillantes</h3><div class="lista">${br.map(s => item(s, 'mag. ' + num(s.m, 1), s.d ? `a unos ${redondo(s.d)} años luz` : 'distancia incierta')).join('')}</div>`;
     const ds = DSO.filter(d => conEn(d.v) === o); if (ds.length) extra += `<h3>También aquí</h3><div class="lista">${ds.map(d => item(d, 'mag. ' + num(d.m, 1), d.tipo)).join('')}</div>`;
     const pl = BODY.filter(b => conEn(cuerpos[b.id].v) === o); if (pl.length) extra += `<h3>De paso en esta fecha</h3><div class="lista">${pl.map(b => item(b, '', tipo(b))).join('')}</div>`;
   } else if (o.k === 'body') {
     const c = CUERPOS[o.id], b = cuerpos[o.id], T = new Date(t), il = o.id === 'Sun' ? null : A.Illumination(o.id, T), km = b.dist * 149597870.7, c0 = conEn(b.v);
-    cuerpo = `<p>${c[4]}</p><h3>Cómo reconocerlo</h3><p>${c[5]}</p>`; if (o.id === 'Moon') cuerpo = cuerpo.replace('reconocerlo', 'mirarla');
+    cuerpo = `<p>${historiaPropia(idDe(o)) || c[4]}</p><h3>Cómo reconocerlo</h3><p>${c[5]}</p>`; if (o.id === 'Moon') cuerpo = cuerpo.replace('reconocerlo', 'mirarla');
     datos = [o.id === 'Moon' && ['Fase', fase()], il && ['Iluminado', num(il.phase_fraction * 100) + ' %'], il && o.id !== 'Moon' && ['Brillo', `magnitud ${num(il.mag, 1)}`], il && o.id !== 'Moon' && ['Se ve', magTxt(il.mag)], ['Distancia', o.id === 'Moon' ? num(km) + ' km' : num(km / 1e6) + ' millones de km'], o.id !== 'Moon' && ['Su luz tarda', b.dist * 8.3168 > 90 ? num(b.dist * 8.3168 / 60, 1) + ' horas' : num(b.dist * 8.3168) + ' minutos'], ['Diámetro', num(c[3] * 2) + ' km']];
     if (o.id === 'Moon') { const n = A.SearchMoonPhase(180, T, 40); if (n) datos.push(['Próxima llena', dia(n.date.getTime())]); }
     if (c0) extra = enlace(c0, 'Ahora cruza ');
-  } else if (o.k === 'dso') { sub = o.tipo + (/^M\d|^NGC/.test(o.id) && o.id !== o.nombre ? ', ' + o.id.replace('NGC', 'NGC ') : ''); cuerpo = `<p>${o.texto}</p>`; datos = [['Brillo', 'magnitud ' + num(o.m, 1)], ['Se ve', magTxt(o.m)]]; const c0 = conEn(o.v); if (c0) extra = enlace(c0, 'Está en '); }
+  } else if (o.k === 'dso') { sub = o.tipo + (/^M\d|^NGC/.test(o.id) && o.id !== o.nombre ? ', ' + o.id.replace('NGC', 'NGC ') : ''); cuerpo = `<p>${historiaPropia(idDe(o)) || o.texto}</p>`; datos = [['Brillo', 'magnitud ' + num(o.m, 1)], ['Se ve', magTxt(o.m)]]; const c0 = conEn(o.v); if (c0) extra = enlace(c0, 'Está en '); }
   else if (o.k === 'met') { cuerpo = `<p>Los meteoros parecen salir de este punto, el radiante, pero cruzan todo el cielo. No hace falta mirar justo aquí: túmbate y abarca lo máximo posible. El polvo procede ${('de ' + o.origen).replace('de el ', 'del ').replace('de probablemente el', 'probablemente del')}.</p>`; datos = [['Activa', `del ${mdia(o.ini)} al ${mdia(o.fin)}`], ['Máximo', 'hacia el ' + mdia(o.max)], ['Ritmo ideal', `hasta ${o.zhr} por hora`]]; extra = '<p class="sub">El ritmo ideal supone un cielo muy oscuro con el radiante en lo más alto. Lo normal es ver bastantes menos.</p>'; }
   else {
-    cuerpo = `<p>${esc(o.texto)}</p>`; const q = o.p, d = viejo(o, t);
+    cuerpo = `<p>${esc(historiaPropia(idDe(o)) || o.texto)}</p>`; const q = o.p, d = viejo(o, t);
     if (q) datos = [['Vuela a', num(q.altura) + ' km de altura'], ['Está de ti a', num(q.km) + ' km'], ['Ahora mismo', q.luz ? 'le da el Sol' : 'en la sombra de la Tierra']];
     const ps = pasos(o); extra = `<h3>Próximos pasos visibles</h3>` + (ps.length ? `<div class="lista">${ps.map(p => `<p class="caja"><b>${cuando(p.ini).replace(/^./, c => c.toUpperCase())}</b><br>${Math.max(1, Math.round((p.fin - p.ini) / MIN))} min, del ${rumbo(p.a0)} al ${rumbo(p.a1)}, hasta ${num(p.max)}° de altura.</p>`).join('')}</div>` : `<p>${d > 12 ? 'Los datos de su órbita son demasiado antiguos para esta fecha.' : 'Ninguno en los próximos cinco días con noche y luz del Sol sobre el satélite.'}</p>`);
     extra += `<p class="sub">Órbita del ${esc(partes(o.epoca, { day: 'numeric', month: 'long', year: 'numeric' }))}. ${d > 5 ? '<b>Conviene actualizarla</b>: el error ya puede ser de minutos.' : 'Pierde precisión tras una o dos semanas.'} <button data-tab="ajustes">Actualizar órbitas</button></p>`;
@@ -439,7 +439,7 @@ function vAjustes() {
   <h3>Qué se muestra</h3><div>${c.map(([k, n]) => `<label class="op"><input type="checkbox" id="capa-${k}" data-capa="${k}" ${capas[k] ? 'checked' : ''}>${n}</label>`).join('')}</div>
   <h3>Órbitas de satélites</h3><p>Las órbitas cambian cada día. Abre los datos de <a href="https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=tle" target="_blank" rel="noopener">estaciones espaciales</a> o de los <a href="https://celestrak.org/NORAD/elements/gp.php?GROUP=visual&FORMAT=tle" target="_blank" rel="noopener">satélites más brillantes</a> en CelesTrak, copia el texto y pégalo aquí.</p>
   <textarea id="tle" aria-label="Datos de órbitas en formato TLE" placeholder="ISS (ZARYA)&#10;1 25544U …&#10;2 25544 …"></textarea><div class="fila"><button id="ptle">Cargar órbitas</button><button id="btle">Volver a las incluidas</button></div><p id="mtle" role="status">${SATS.length} satélites cargados.</p>
-  <p class="sub">Dibujos: Stellarium, Free Art License. Estrellas: catálogos Hipparcos y HYG. Figuras y límites: d3-celestial. Planetas: Astronomy Engine. Satélites: satellite.js y CelesTrak. Ciudades: GeoNames, CC BY 4.0.</p>`;
+  <p class="sub">Dibujos: Stellarium, Free Art License. Estrellas: catálogos Hipparcos y HYG. Figuras y límites: d3-celestial. Planetas: Astronomy Engine. Satélites: satellite.js y CelesTrak. Ciudades: GeoNames, CC BY 4.0. Voz de las historias: Eva Dorado, con ElevenLabs (elevenlabs.io).</p>`;
 }
 
 /* ---------- juego ---------- */
@@ -506,18 +506,11 @@ $('res').onclick = e => { const b = e.target.closest('button'); if (!b) return; 
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.busca')) $('res').hidden = true; });
 
 /* ---------- relato hablado y conexión ---------- */
-function relato(o) {
-  const h = HISTORIAS[idDe(o)] || ''; let a = '';
-  if (o.k === 'star') {
-    const c = CON[o.con], año = +local(t).slice(0, 4) - Math.round(o.d); a = ESTR[o.id]?.[1] || (c ? `Está en la constelación de ${nombre(c)}.` : '');
-    if (o.d && o.d < 1500) a += ` Está a unos ${redondo(o.d)} años luz: la luz que veis salió de ella hacia el año ${año}.`;
-    if (!h && c) a += ' ' + (HISTORIAS['con:' + c.id] || CONS[c.id][2]);
-  } else if (o.k === 'con') a = CONS[o.id][2]; else if (o.k === 'body') a = CUERPOS[o.id][4]; else if (o.k === 'met') a = `De este punto parecen salir las estrellas fugaces. ¡Atentos los dos!`; else a = o.texto;
-  return (a + ' ' + h).trim();
-}
+const historia = o => historiaDe(idDe(o), o.k === 'star' ? o.con : null) || { audio: null, texto: o.k === 'star' ? [ESTR[o.id]?.[1], CON[o.con] && `Está en la constelación de ${nombre(CON[o.con])}. ${CONS[o.con][2]}`].filter(Boolean).join(' ') : o.k === 'con' ? CONS[o.id][2] : o.k === 'body' ? CUERPOS[o.id][4] : o.k === 'met' ? 'De este punto parecen salir las estrellas fugaces. No lo miréis fijamente: abarcad todo el cielo que podáis.' : o.texto };
+const relato = o => historia(o).texto;
 function desde(o, l, ms) { if (!o || o.k === 'sat') return null; const m = A.Rotation_EQJ_HOR(A.MakeTime(new Date(ms)), new A.Observer(l[1], l[2], 0)).rot; return altaz(gira(m, o.k === 'body' ? eqCuerpo(o.id, ms).v : o.v)); }
 function conecta() {
-  J = Juntos({ esc, lee, graba, nombre, relato, desde, rumbo, punos, mudar, panel: () => panel(true), id: idDe, objeto: k => k && CLAVE[k] || null,
+  J = Juntos({ esc, lee, graba, nombre, relato, historia, desde, rumbo, punos, mudar, panel: () => panel(true), id: idDe, objeto: k => k && CLAVE[k] || null,
     estado: () => ({ sel: idDe(sel) || null, lugar, t }),
     mira: o => { if (juego?.on || dedos.size) return; if (tab === 'ficha') tab = 'juntos'; panel(true); enfoca(o); }, elige: o => { if (juego?.on) juego = null; elige(o, true); }, abre: k => { if (!juego?.on) { tab = k; panel(); } },
     repinta: () => { sucio = true; }, panelJuntos: () => { if (tab === 'juntos') panel(true); }, movil, sobreMapa, sube, baja, jugando: () => !!juego?.on, panelVoz: () => { if (tab === 'juntos') panel(true); else if ($('fvoz')) $('fvoz').innerHTML = J.botonVoz(); }, avisa: aviso,

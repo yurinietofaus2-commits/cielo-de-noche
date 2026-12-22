@@ -19,13 +19,13 @@ function Juntos(C) {
     const antes = gente.map(p => p.peer);
     gente = peers.filter(p => !p.sameTab && p.kind === 'viewer' && p.presence?.v === 1).sort((a, b) => a.peer < b.peer ? -1 : 1).map(persona);
     if (!entrado) return;
-    for (const p of gente) { const k = p.o ? C.id(p.o) : ''; if (k && vistos[p.peer] !== k && k !== C.estado().sel) C.mira(p.o); vistos[p.peer] = k; }
+    for (const p of gente) { const k = p.o ? C.id(p.o) : ''; if (k && vistos[p.peer] !== k) calienta(p.o); if (k && vistos[p.peer] !== k && k !== C.estado().sel) C.mira(p.o); vistos[p.peer] = k; }
     if (gente.some(p => !antes.includes(p.peer)) && !C.estado().sel) C.abre('juntos');
     revisa();
   }
   function revisa() { // ¿coincidimos?
     const s = C.estado().sel, con = s ? gente.filter(p => p.o && C.id(p.o) === s) : [], k = con.length ? s : null;
-    if (k !== junto) { junto = k; clearTimeout(temp); calla(); if (k) temp = setTimeout(() => { if (junto === k) di(relato(C.objeto(k), true)); }, 700); }
+    if (k !== junto) { junto = k; clearTimeout(temp); calla(); if (k) temp = setTimeout(() => { if (junto === k) cuenta(C.objeto(k)); }, 700); }
     banda(); C.repinta();
   }
   const nombres = L => L.map(p => p.nom).join(' y ');
@@ -40,12 +40,20 @@ function Juntos(C) {
   }
 
   /* ---------- voz ---------- */
-  function relato(o, dos) { return (dos ? `${C.nombre(o)}. Ahora miráis lo mismo, a la vez. ` : C.nombre(o) + '. ') + C.relato(o); }
+  // un único reproductor: los móviles solo dejan sonar al que ya se activó con un toque
+  const son = new Audio(); son.preload = 'auto';
+  const SILENCIO = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQQAAACAgICA';
+  const calienta = o => { const a = o && C.historia(o).audio; if (a) fetch(a).catch(() => {}); }; // lo deja descargado antes de coincidir
+  function cuenta(o, pedido) { const h = C.historia(o); return di(h.texto, pedido, h.audio); }
   const botonVoz = () => hablando ? '<button data-calla>Parar voz</button>' : '<button data-oye>Escuchar</button>';
   function habla(x) { if (hablando === x) return; hablando = x; banda(); C.panelVoz(); }
-  function calla() { turno++; try { tts?.stop(); } catch {} try { speechSynthesis.cancel(); } catch {} habla(false); }
-  async function di(texto, pedido) {
+  function calla() { turno++; try { tts?.stop(); } catch {} try { speechSynthesis.cancel(); } catch {} son.onended = son.onerror = null; son.pause(); habla(false); }
+  async function di(texto, pedido, audio) {
     if (!voz && !pedido) return; calla(); const mio = turno; habla(true); let empezo = false;
+    if (audio) {
+      const ok = await new Promise(r => { son.onended = () => r(true); son.onerror = () => r(false); son.src = audio; son.play().catch(() => r(false)); });
+      if (mio !== turno) return; if (ok) return habla(false);
+    }
     if (tts) {
       const fin = tts.onState?.(e => { if (e.state === 'speaking') empezo = true; });
       try { await tts.speak(texto.slice(0, 1990), { language: 'es' }); if (mio === turno) habla(false); return; }
@@ -53,7 +61,7 @@ function Juntos(C) {
       finally { if (typeof fin === 'function') fin(); }
     }
     try {
-      const u = new SpeechSynthesisUtterance(texto); u.lang = 'es-ES'; u.rate = .95; const v = (L => L.find(v => /^es[-_]ES/i.test(v.lang)) || L.find(v => /^es/i.test(v.lang)))(speechSynthesis.getVoices()); if (v) u.voice = v;
+      const u = new SpeechSynthesisUtterance(texto); u.lang = 'es-ES'; u.rate = .95; const v = (L => L.find(v => /^es[-_]ES/i.test(v.lang) && /natural|online|google|siri|premium|enhanced|mejorada|m[oó]nica|marisol/i.test(v.name)) || L.find(v => /^es[-_]ES/i.test(v.lang)) || L.find(v => /^es/i.test(v.lang)))(speechSynthesis.getVoices()); if (v) u.voice = v;
       u.onend = u.onerror = () => { if (mio === turno) habla(false); }; speechSynthesis.speak(u);
     } catch { habla(false); }
   }
@@ -116,6 +124,7 @@ function Juntos(C) {
     const n = $('dnombre').value.trim().slice(0, 30);
     if (!n) { $('dnom').textContent = 'Escribe tu nombre para entrar.'; $('dnombre').setAttribute('aria-invalid', 'true'); $('dnombre').focus(); return false; }
     try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch {} // desbloquea la voz en iPhone
+    son.src = SILENCIO; son.play().catch(() => {});
     nom = n; graba('nombre', nom); $('dlugar').close(); if (l) C.mudar(l); entrado = true; publica(); if (sala) cambia(sala.peers()); C.panel(); return true;
   }
   function escoge(l, texto) { elegida = l; op = []; $('dres').innerHTML = ''; $('dmsg').textContent = ''; $('dciudad').value = texto; $('dseguir').textContent = 'Entrar desde ' + l[0]; }
@@ -137,7 +146,7 @@ function Juntos(C) {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if ('baja' in d) C.baja(); else if ('sube' in d) C.sube();
     else if (d.acompana) { const o = C.objeto(d.acompana); if (o) { C.elige(o); C.sube(); } }
-    else if ('calla' in d) calla(); else if ('oye' in d) { const o = C.objeto(C.estado().sel); if (o) di(relato(o, !!junto), true); }
+    else if ('calla' in d) calla(); else if ('oye' in d) { const o = C.objeto(C.estado().sel); if (o) cuenta(o, true); }
     else if ('invita' in d) { const u = sala.enlace(), copia = () => navigator.clipboard.writeText(u).then(() => { b.textContent = 'Copiado'; }, () => { $('enlace')?.select(); }); if (navigator.share) navigator.share({ title: 'Cielo de noche', text: 'Mira las estrellas conmigo', url: u }).catch(x => { if (x.name !== 'AbortError') copia(); }); else copia(); }
     else if ('propon' in d) { propon(); C.sube(); } else if ('lugarAbrir' in d) pregunta();
   });
@@ -156,5 +165,5 @@ function Juntos(C) {
   try { speechSynthesis.getVoices(); } catch {}
 
   return { vista, pregunta, botonVoz, gente: () => gente, hay: () => gente.length > 0, empieza: () => { if (nom) { entrado = true; publica(); } else pregunta(); }, banda,
-    marca: () => { publica(); revisa(); }, lugar: publica };
+    marca: () => { publica(); revisa(); if (gente.length) calienta(C.objeto(C.estado().sel)); }, lugar: publica };
 }

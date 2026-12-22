@@ -27,7 +27,8 @@ Son servidores de prueba, sin garantía de servicio. La lista está al principio
 | `app.js` | Mapa, fichas y cálculo de posiciones |
 | `sala.js` | Conexión en directo entre personas |
 | `juntos.js` | Marcas compartidas, voz y elección de lugar |
-| `textos.js` | Todos los textos e historias |
+| `textos.js` | Textos de las fichas y la guía |
+| `historias.js`, `voz/` | Historias que se cuentan al coincidir y sus grabaciones |
 | `datos/`, `zonas.js` | Estrellas, dibujos, ciudades y zonas horarias |
 
 Las fuentes y licencias de los datos están en [AVISOS.md](AVISOS.md).

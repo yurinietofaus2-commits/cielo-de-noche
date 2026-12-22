@@ -11,5 +11,6 @@
 | `lib/astronomy.js` | [Astronomy Engine](https://github.com/cosinekitty/astronomy) | MIT |
 | `lib/satellite.js` | [satellite.js](https://github.com/shashwatak/satellite-js) | MIT |
 | `lib/mqtt.min.js` | [MQTT.js](https://github.com/mqttjs/MQTT.js) | MIT |
+| Voz de las historias (`voz/`) | Eva Dorado, generada con [ElevenLabs](https://elevenlabs.io) (elevenlabs.io), plan gratuito | Solo uso no comercial, con atribución |
 
 Los textos completos están en `licencias/`.
