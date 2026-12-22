@@ -561,20 +561,22 @@ function conecta() {
 
 /* ---------- tutorial de entrada ---------- */
 function tutorial(forzar) {
-  if (!forzar && lee('tutorial', false)) return; sube();
+  if (!forzar && lee('tutorial2', false)) return; sube();
   const P = [
     [null, 'Este es tu cielo, ahora mismo', 'Arrastra para mirar alrededor. Junta o separa dos dedos para acercarte. La <b>N</b> roja marca el norte.'],
-    [null, 'Toca una estrella', 'La otra persona la verá marcada con tu nombre. Cuando toque <b>Mirar juntos</b>, sonará su historia en los dos móviles. Sube el volumen.'],
-    AP?.hay && ['#apunta', 'Apunta al cielo', 'Con este botón el mapa sigue a tu móvil y una flecha te lleva hasta la estrella. Es opcional. Si no coincide con el cielo, usa <b>Calibrar</b>.'],
+    [null, 'Mirad juntos la misma estrella', 'Toca una estrella y la otra persona verá al momento cuál has marcado. Le saldrá esto:<span class="demo" aria-hidden="true"><i></i><span><b>Ana</b> ha marcado <b>Rigel</b></span><em>Mirar juntos</em></span><strong>Al tocar «Mirar juntos», los dos oís su historia a la vez.</strong> Sube el volumen.', true],
+    AP?.hay && ['#apunta', 'Apunta al cielo', `Con este botón, que es opcional, el mapa sigue a tu móvil y una flecha te lleva hasta la estrella.<ul>${typeof DeviceOrientationEvent.requestPermission === 'function' ? '<li>El iPhone pedirá permiso para usar los sensores: acéptalo.</li>' : ''}<li>Aléjate de coches, barandillas y fundas con imán.</li><li>Si no coincide con el cielo, toca <b>Calibrar</b>. En Laponia, hazlo siempre al empezar.</li></ul>`],
     [movil() ? '#tiempo' : '#tabs', 'Y aquí, lo demás', movil() ? 'Desliza hacia arriba desde esta barra para ver quién está, la ficha de cada estrella y qué se ve esta noche.' : 'Quién está conectado, la ficha de cada estrella y qué se ve esta noche.']].filter(Boolean);
   let i = 0; const d = $('dtuto'), foco = $('tfoco');
   const pon = () => {
-    const [q, t, x] = P[i], b = q && document.querySelector(q)?.getBoundingClientRect(), c = $('tcarta');
-    foco.hidden = !b; if (b) Object.assign(foco.style, { left: b.left - 6 + 'px', top: b.top - 6 + 'px', width: b.width + 12 + 'px', height: b.height + 12 + 'px' }); d.classList.toggle('sinfoco', !b);
+    const [q, t, x, clave] = P[i], b = q && document.querySelector(q)?.getBoundingClientRect(), c = $('tcarta');
+    foco.hidden = !b; if (b) Object.assign(foco.style, { left: b.left - 6 + 'px', top: b.top - 6 + 'px', width: b.width + 12 + 'px', height: b.height + 12 + 'px' }); d.classList.toggle('sinfoco', !b); c.classList.toggle('clave', !!clave);
     $('tnum').textContent = `${i + 1} de ${P.length}`; $('ttit').textContent = t; $('ttxt').innerHTML = x; $('tsig').textContent = i < P.length - 1 ? 'Siguiente' : 'Empezar'; $('tsalta').hidden = i === P.length - 1;
-    c.style.top = c.style.bottom = ''; if (b) b.top > innerHeight / 2 ? c.style.bottom = innerHeight - b.top + 20 + 'px' : c.style.top = b.bottom + 20 + 'px'; else c.style.top = '34%';
+    const bajo = innerHeight < 480; c.classList.toggle('lado', bajo); c.style.maxHeight = 'none'; c.scrollTop = 0; let y = b ? b.bottom + 20 : Math.max(8, (innerHeight - c.offsetHeight) / 2);
+    if (b && b.top > innerHeight / 2) { c.style.maxHeight = b.top - 28 + 'px'; y = b.top - 20 - c.offsetHeight; } else { if (bajo && b) y = 8; c.style.maxHeight = innerHeight - y - 8 + 'px'; }
+    c.style.top = Math.max(8, y) + 'px';
   };
-  $('tsig').onclick = () => { if (++i < P.length) pon(); else d.close(); }; $('tsalta').onclick = () => d.close(); d.onclose = () => graba('tutorial', true);
+  $('tsig').onclick = () => { if (++i < P.length) pon(); else d.close(); }; $('tsalta').onclick = () => d.close(); d.onclose = () => graba('tutorial2', true);
   d.showModal(); pon(); $('tsig').focus();
 }
 

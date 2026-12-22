@@ -54,7 +54,8 @@ header h1{font-size:27px;font-weight:700;white-space:nowrap;margin-right:auto}
 #cal.abajo{top:auto!important;bottom:12px;right:66px}
 #dtuto{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;color:var(--ink);overflow:hidden}#dtuto::backdrop{background:none}#dtuto.sinfoco{background:#04100fa6}
 #tfoco{position:absolute;border:3px solid var(--hot);border-radius:12px;box-shadow:0 0 0 200vmax #04100fa6}
-#tcarta{position:absolute;left:50%;transform:translateX(-50%);width:min(400px,calc(100vw - 28px));padding:18px 20px;border-radius:14px;background:var(--up);border:1px solid var(--line);display:grid;gap:10px}#tcarta h2{font-size:27px}#tcarta .fila{justify-content:flex-end;margin-top:4px}
+#tcarta{position:absolute;left:50%;transform:translateX(-50%);width:min(400px,calc(100vw - 28px));padding:18px 20px;border-radius:14px;background:var(--up);border:1px solid var(--line);display:grid;gap:10px}#tcarta h2{font-size:27px}#tcarta .fila{justify-content:flex-end;margin-top:4px}#tcarta{overflow:auto}#tcarta>.fila{position:sticky;bottom:-18px;margin:4px -20px -18px;padding:8px 20px 18px;background:var(--up)}#tcarta.lado>.fila{bottom:-12px;margin:0 -16px -12px;padding:6px 16px 12px}#tcarta.lado h2{font-size:22px}#tcarta.lado .demo{margin:6px 0}#tcarta.lado{left:10px;transform:none;width:384px;padding:12px 16px;gap:6px}#tcarta.clave{border:3px solid var(--hot)}#tcarta.clave h2{color:var(--hot)}#tcarta ul{margin:10px 0 0;padding-left:20px;display:grid;gap:6px}#tcarta strong{display:block}
+.demo{display:flex;gap:8px;align-items:center;margin:12px 0;padding:8px 8px 8px 10px;line-height:1.25;border-radius:10px;background:var(--bg,#0b2024);border:1px solid var(--hot)}.demo>span{flex:1}.demo i{flex:none;width:12px;height:12px;border-radius:50%;background:#7fdcff}.demo em{white-space:nowrap;font-style:normal;font-weight:700;padding:8px 14px;border-radius:8px;background:var(--hot);color:#0b2024}
 #facil{position:absolute;top:62px;left:12px;padding:4px 12px}#facil[aria-pressed=false]{background:#0b2024d9}
 #brujula{position:absolute;top:8px;right:8px;display:grid;justify-items:center;padding:2px 4px;border:0;background:none;font-size:15px;line-height:1.2;text-shadow:0 0 4px #000}
 .mira button,.zoom button{background:#0b2024d9;padding:4px 11px;min-width:44px}
@@ -146,14 +147,14 @@ textarea{min-height:120px;font:14px/1.4 ui-monospace,monospace}
 <div id="roja" hidden></div>
 <script src="lib/astronomy.js"></script>
 <script src="lib/satellite.js"></script>
-<script src="textos.js?v=10"></script>
-<script src="historias.js?v=10"></script>
-<script src="zonas.js?v=10"></script>
+<script src="textos.js?v=11"></script>
+<script src="historias.js?v=11"></script>
+<script src="zonas.js?v=11"></script>
 <script src="lib/tz.js"></script>
-<script src="sala.js?v=10"></script>
-<script src="declinacion.js?v=10"></script>
-<script src="apuntar.js?v=10"></script>
-<script src="juntos.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="sala.js?v=11"></script>
+<script src="declinacion.js?v=11"></script>
+<script src="apuntar.js?v=11"></script>
+<script src="juntos.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
