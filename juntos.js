@@ -76,11 +76,11 @@ function Juntos(C) {
     const hh = l => new Intl.DateTimeFormat('es-ES', { timeZone: l[3], hour: '2-digit', minute: '2-digit' }).format(e.t);
     h += `<div class="quien"><p>${punto('#ff8468')}<b>${esc(nom || 'Tú')}</b> en ${esc(e.lugar[0])}, ${hh(e.lugar)} <button data-lugar-abrir>Cambiar</button></p>${gente.map(p => `<p>${punto(p.col)}<b>${esc(p.nom)}</b>${p.lugar ? ` en ${esc(p.lugar[0])}, ${hh(p.lugar)}` : ''}</p>`).join('')}</div>`;
     if (gente.length) h += '<p class="sub">Los dos veis el cielo de este mismo instante.</p>';
-    else if (sala?.enlace) h += `<p class="caja">${estado === 'si' ? 'Estás conectado. Cuando la otra persona abra tu enlace, aparecerá aquí.' : estado === 'no' ? 'No hay conexión en directo. Se sigue intentando, pero algunas redes de hoteles o empresas la bloquean: prueba con los datos del móvil.' : 'Conectando…'}</p>`;
+    else if (sala?.enlace) h += `<p class="caja">${estado === 'si' ? 'Estás conectado. En cuanto la otra persona abra la web, aparecerá aquí.' : estado === 'no' ? 'No hay conexión en directo. Se sigue intentando, pero algunas redes de hoteles o empresas la bloquean: prueba con los datos del móvil.' : 'Conectando…'}</p>`;
     else if (estado === 'no') h += `<p class="caja">Aquí no hay conexión en directo.${CLAUDE ? ' Dentro de Claude solo funciona entre personas invitadas por correo.' : ' Comprueba la conexión a internet y recarga la página.'}</p>`;
     else if (estado === 'conectando') h += '<p class="caja">Conectando…</p>';
     else h += '<p class="caja">Estás conectado. Invita a la otra persona por correo desde el menú <b>Share</b>. Aparecerá aquí cuando abra la página con su cuenta de Claude.</p>';
-    if (sala?.enlace) h += `<h3>Invitar</h3><p>Envía este enlace. No hace falta cuenta ni instalar nada, pero quien lo tenga puede entrar.</p><div class="fila"><button class="${gente.length ? '' : 'fuerte'}" data-invita>${navigator.share ? 'Enviar enlace' : 'Copiar enlace'}</button><button data-otra-sala>Crear un enlace nuevo</button></div><input id="enlace" readonly aria-label="Enlace para invitar" value="${esc(sala.enlace())}">`;
+    if (sala?.enlace) h += `<h3>La dirección</h3><p>Todo el que la abre entra en esta misma sesión.</p><button data-invita>${navigator.share ? 'Enviar dirección' : 'Copiar dirección'}</button><input id="enlace" readonly aria-label="Dirección de la web" value="${esc(sala.enlace())}">`;
     return h + `<label class="op"><input type="checkbox" id="voz" ${voz ? 'checked' : ''}>Contar la historia en voz alta al coincidir</label>`;
   }
 
@@ -127,7 +127,6 @@ function Juntos(C) {
     if (d.acompana) { const o = C.objeto(d.acompana); if (o) C.elige(o); }
     else if ('calla' in d) calla(); else if ('oye' in d) { const o = C.objeto(C.estado().sel); if (o) di(relato(o, !!junto), true); }
     else if ('invita' in d) { const u = sala.enlace(), copia = () => navigator.clipboard.writeText(u).then(() => { b.textContent = 'Copiado'; }, () => { $('enlace')?.select(); }); if (navigator.share) navigator.share({ title: 'Cielo de noche', text: 'Mira las estrellas conmigo', url: u }).catch(x => { if (x.name !== 'AbortError') copia(); }); else copia(); }
-    else if ('otraSala' in d) { graba('sala', null); try { localStorage.removeItem('cielo.sala'); } catch {} history.replaceState(null, '', location.pathname + location.search); location.reload(); }
     else if ('propon' in d) propon(); else if ('lugarAbrir' in d) pregunta();
   });
   document.addEventListener('change', e => { if (e.target.id === 'voz') { voz = e.target.checked; graba('voz', voz); if (!voz) calla(); } });

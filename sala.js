@@ -1,19 +1,12 @@
-// Conexión en directo sin cuentas. Los mensajes pasan por servidores MQTT públicos, cifrados
-// (AES-GCM) con una clave que sale del código de sala. El código va en el enlace, detrás de «#»,
-// así que nunca se envía a ningún servidor.
+// Conexión en directo sin cuentas. Hay una sola sesión para todo el que abre la web.
+// Los mensajes pasan por servidores MQTT públicos. Van cifrados, pero la clave sale de SESION, que está
+// a la vista en este archivo: no es una sala privada. Cambiar SESION abre una sesión distinta.
+const SESION = 'cielo-de-noche-sesion-unica-1';
 const SERVIDORES = window.CIELO_SERVIDORES || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 
-function codigoSala() {
-  const m = location.hash.match(/^#sala-([a-z0-9]{20,40})$/); let c = m && m[1];
-  if (!c) try { c = localStorage.getItem('cielo.sala'); } catch {}
-  if (!/^[a-z0-9]{20,40}$/.test(c || '')) c = [...crypto.getRandomValues(new Uint8Array(24))].map(b => 'abcdefghijkmnpqrstuvwxyz23456789'[b & 31]).join('');
-  try { localStorage.setItem('cielo.sala', c); } catch {}
-  history.replaceState(null, '', '#sala-' + c); addEventListener('hashchange', () => location.reload());
-  return c;
-}
-
 async function abreSala(alCambiarConexion) {
-  const cod = codigoSala(), te = new TextEncoder(), hash = s => crypto.subtle.digest('SHA-256', te.encode(s + ':' + cod));
+  if (location.hash) history.replaceState(null, '', location.pathname); // enlaces antiguos
+  const cod = SESION, te = new TextEncoder(), hash = s => crypto.subtle.digest('SHA-256', te.encode(s + ':' + cod));
   const tema = 'cielo-de-noche/' + [...new Uint8Array(await hash('tema'))].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
   const clave = await crypto.subtle.importKey('raw', await hash('clave'), 'AES-GCM', false, ['encrypt', 'decrypt']);
   if (!window.mqtt) await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'lib/mqtt.min.js'; s.onload = ok; s.onerror = mal; document.head.append(s); });
@@ -47,5 +40,5 @@ async function abreSala(alCambiarConexion) {
   addEventListener('pagehide', () => envia({ fin: 1 }));
   addEventListener('pageshow', e => { if (e.persisted) envia({ hola: 1 }); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { C.forEach(c => c.connected || c.reconnect()); envia({ hola: 1 }); } });
-  return { presence: async x => { mio = { ...mio, ...x }; await envia({}); }, peers, onPeers: f => { oyentes.push(f); setTimeout(avisa, 0); }, enlace: () => location.href.split('#')[0] + '#sala-' + cod };
+  return { presence: async x => { mio = { ...mio, ...x }; await envia({}); }, peers, onPeers: f => { oyentes.push(f); setTimeout(avisa, 0); }, enlace: () => location.origin + location.pathname };
 }

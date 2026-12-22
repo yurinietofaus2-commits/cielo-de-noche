@@ -3,7 +3,7 @@
 Un mapa del cielo en directo para que dos personas, estén donde estén, miren la misma estrella a la vez.
 
 - El mapa muestra siempre el cielo de este momento, desde la ciudad que elijas o desde tu ubicación.
-- Una persona envía su enlace a otra. No hacen falta cuentas ni instalar nada.
+- Hay una sola sesión: quien abre la web entra en ella. No hacen falta cuentas ni instalar nada.
 - Lo que marca una aparece al instante en el mapa de la otra. Cuando coinciden, suena la historia de esa estrella.
 
 ## Publicarlo con GitHub Pages
@@ -14,7 +14,9 @@ Para probarlo en local: `python3 -m http.server` y abre `http://localhost:8000`.
 
 ## Conexión y privacidad
 
-El nombre, la ciudad y lo marcado viajan por servidores MQTT públicos y gratuitos (EMQX, HiveMQ y Mosquitto). Van cifrados con una clave que sale del enlace de invitación, así que esos servidores no pueden leerlos, aunque sí ven la dirección IP de quien se conecta. Quien tenga el enlace puede entrar en la sala. La ubicación se redondea a unos 10 km.
+La sesión es única y abierta: el nombre, la ciudad y lo que marca cada persona los ve cualquiera que tenga la web abierta a la vez. No hay nada guardado en un servidor.
+
+Los datos viajan por servidores MQTT públicos y gratuitos (EMQX, HiveMQ y Mosquitto), que ven la dirección IP de quien se conecta. El cifrado usa un código que está en `sala.js`, así que no los hace privados. La ubicación se redondea a unos 10 km.
 
 Son servidores de prueba, sin garantía de servicio. La lista está al principio de `sala.js`, por si quieres usar uno propio.
 
@@ -23,7 +25,7 @@ Son servidores de prueba, sin garantía de servicio. La lista está al principio
 | Archivo | Contenido |
 | --- | --- |
 | `app.js` | Mapa, fichas y cálculo de posiciones |
-| `sala.js` | Conexión cifrada entre personas |
+| `sala.js` | Conexión en directo entre personas |
 | `juntos.js` | Marcas compartidas, voz y elección de lugar |
 | `textos.js` | Todos los textos e historias |
 | `datos/`, `zonas.js` | Estrellas, dibujos, ciudades y zonas horarias |
